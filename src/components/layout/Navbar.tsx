@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 import { LogIn, Menu, X } from "lucide-react";
 import { siteData } from "@/data/site";
@@ -16,7 +17,7 @@ export function Navbar() {
           className="flex h-20 items-center justify-between"
           aria-label={siteData.navigation.ariaLabel}
         >
-          <a href="#home" className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-3">
             <Image
               src="/tkj-logo.png"
               alt="Logo TKJ SMKN 2 Kolaka"
@@ -28,7 +29,7 @@ export function Navbar() {
             <span className="text-sm font-bold leading-tight text-white sm:text-base">
               {siteData.brand}
             </span>
-          </a>
+          </Link>
 
           <div className="hidden items-center gap-8 lg:flex">
             {siteData.navigation.items.map((item) => (

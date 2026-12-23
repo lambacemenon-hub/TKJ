@@ -1,7 +1,23 @@
 import Image from "next/image";
-import { ArrowUp, MapPin } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowUp,
+  Camera,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Play,
+  UsersRound,
+} from "lucide-react";
 import { siteData } from "@/data/site";
 import { Container } from "@/components/ui/Container";
+
+const socialIcons = {
+  Instagram: Camera,
+  Facebook: UsersRound,
+  Youtube: Play,
+};
 
 export function Footer() {
   return (
@@ -9,7 +25,7 @@ export function Footer() {
       <Container>
         <div className="grid gap-12 py-16 text-center sm:grid-cols-2 sm:text-left lg:grid-cols-[1.5fr_0.7fr_1fr] lg:gap-20 lg:py-20">
           <div className="w-full">
-            <a href="#home" className="flex items-center justify-center gap-4 sm:justify-start">
+            <Link href="/" className="flex items-center justify-center gap-4 sm:justify-start">
               <Image
                 src="/tkj-logo.png"
                 alt="Logo TKJ SMKN 2 Kolaka"
@@ -20,7 +36,7 @@ export function Footer() {
               <span className="text-xl font-semibold tracking-tight">
                 {siteData.brand}
               </span>
-            </a>
+            </Link>
             <p className="mx-auto mt-5 max-w-sm leading-7 text-white/65 sm:mx-0">
               {siteData.footer.description}
             </p>
@@ -57,6 +73,56 @@ export function Footer() {
               <MapPin aria-hidden="true" size={17} />
               {siteData.footer.location}
             </a>
+
+            <div className="mt-4 flex flex-wrap justify-center gap-3 sm:justify-start">
+              <a
+                href={siteData.footer.whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Hubungi jurusan melalui WhatsApp"
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white/75 transition hover:border-[#6FB98F] hover:text-[#6FB98F]"
+              >
+                <MessageCircle aria-hidden="true" size={16} />
+                WhatsApp
+              </a>
+              <a
+                href={siteData.footer.phoneHref}
+                aria-label="Telepon jurusan"
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white/75 transition hover:border-[#6FB98F] hover:text-[#6FB98F]"
+              >
+                <Phone aria-hidden="true" size={16} />
+                Telepon
+              </a>
+              <a
+                href={siteData.footer.emailHref}
+                aria-label="Email resmi jurusan"
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white/75 transition hover:border-[#6FB98F] hover:text-[#6FB98F]"
+              >
+                <Mail aria-hidden="true" size={16} />
+                Email
+              </a>
+            </div>
+
+            <div
+              aria-label="Media sosial jurusan"
+              className="mt-5 flex justify-center gap-3 sm:justify-start"
+            >
+              {siteData.footer.socialLinks.map((social) => {
+                const Icon = socialIcons[social.icon];
+                return (
+                  <a
+                    key={social.label}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${social.label} jurusan`}
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/70 transition hover:border-[#6FB98F] hover:bg-[#6FB98F] hover:text-[#021C1E]"
+                  >
+                    <Icon aria-hidden="true" size={18} />
+                  </a>
+                );
+              })}
+            </div>
 
             <div className="-mx-5 mt-4 h-[280px] w-[calc(100%+2.5rem)] overflow-hidden sm:mx-0 sm:h-[320px] sm:w-full sm:rounded-[15px] lg:h-[280px]">
               <iframe

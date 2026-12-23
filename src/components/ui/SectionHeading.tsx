@@ -1,6 +1,7 @@
 import type { SectionHeadingProps } from "@/types";
 
 export function SectionHeading({
+  id,
   eyebrow,
   title,
   description,
@@ -13,7 +14,10 @@ export function SectionHeading({
       <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-[#2C7873]">
         {eyebrow}
       </p>
-      <h2 className="text-3xl font-semibold leading-tight text-[#021C1E] sm:text-4xl lg:text-5xl">
+      <h2
+        id={id}
+        className="text-3xl font-semibold leading-tight text-[#021C1E] sm:text-4xl lg:text-5xl"
+      >
         {title}
       </h2>
       <p className="mt-5 text-base leading-7 text-[#021C1E]/70 sm:text-lg">

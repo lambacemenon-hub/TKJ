@@ -1,4 +1,11 @@
-import { CheckCircle2, Cpu, Network, ServerCog } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Cpu,
+  Network,
+  ServerCog,
+} from "lucide-react";
 import { siteData } from "@/data/site";
 import { Container } from "@/components/ui/Container";
 
@@ -63,6 +70,15 @@ export function Profile() {
                   </div>
                 ))}
               </div>
+
+              <Link
+                href="/profil"
+                aria-label="Pelajari lebih lanjut tentang Profil Jurusan TKJ"
+                className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#6FB98F] px-5 py-3 text-sm font-bold text-[#021C1E] transition hover:bg-[#F6F8F8]"
+              >
+                Pelajari Lebih Lanjut
+                <ArrowRight aria-hidden="true" size={18} />
+              </Link>
             </div>
           </div>
         </div>

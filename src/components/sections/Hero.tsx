@@ -56,7 +56,7 @@ export function Hero() {
               </p>
 
               <p
-                className={`${styles.mobileDescription} ${styles.description} absolute inset-0 flex items-center justify-center text-center text-[0.6rem] font-black leading-4`}
+                className={`${styles.mobileDescription} ${styles.description} absolute inset-0 flex items-center justify-center text-center text-xs font-black leading-5`}
               >
                 {siteData.hero.description}
               </p>

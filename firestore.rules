@@ -1,0 +1,66 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdminEmail() {
+      return isSignedIn()
+        && request.auth.token.email == "admin@tkj.com";
+    }
+
+    function accountRole() {
+      return get(
+        /databases/$(database)/documents/users/$(request.auth.uid)
+      ).data.role;
+    }
+
+    function hasInventoryAccess() {
+      return isAdminEmail()
+        || (
+          isSignedIn()
+          && accountRole() in [
+            "Admin",
+            "Guru",
+            "Kepala Program",
+            "Kepala Sekolah"
+          ]
+        );
+    }
+
+    function canManageProfile() {
+      return isAdminEmail()
+        || (
+          isSignedIn()
+          && accountRole() == "Admin"
+        );
+    }
+
+    match /users/{uid} {
+      allow read: if isSignedIn()
+        && (
+          request.auth.uid == uid
+          || isAdminEmail()
+          || accountRole() == "Admin"
+        );
+
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && isAdminEmail()
+        && request.resource.data.role == "Admin";
+
+      allow update, delete: if isAdminEmail();
+    }
+
+    match /assets/{assetId} {
+      allow read, write: if hasInventoryAccess();
+    }
+
+    match /profilePage/{documentId} {
+      allow read: if true;
+      allow create, update, delete: if canManageProfile();
+    }
+  }
+}

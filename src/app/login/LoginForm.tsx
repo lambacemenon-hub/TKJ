@@ -16,6 +16,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { auth } from "@/lib/firebase";
+import { getAccountRole } from "@/lib/userRoles";
 import styles from "./LoginForm.module.css";
 
 const roles = [
@@ -48,15 +49,31 @@ export function LoginForm() {
         auth,
         remember ? browserLocalPersistence : browserSessionPersistence,
       );
-      await signInWithEmailAndPassword(auth, identifier, password);
+      const credential = await signInWithEmailAndPassword(
+        auth,
+        identifier,
+        password,
+      );
+      const accountRole = await getAccountRole(credential.user);
 
-      if (role === "Admin") {
+      if (accountRole === "Admin") {
         router.replace("/admin");
         return;
       }
 
+      if (
+        accountRole === "Guru" ||
+        accountRole === "Kepala Program" ||
+        accountRole === "Kepala Sekolah"
+      ) {
+        router.replace("/admin/inventory");
+        return;
+      }
+
       setStatus(
-        `Login berhasil. Dashboard ${role} belum tersedia pada tahap ini.`,
+        accountRole === "Siswa"
+          ? "Akses Inventaris Aset belum tersedia untuk role Siswa. Hubungi admin untuk mendapatkan otoritas."
+          : "Role akun belum dikenali. Hubungi admin untuk mendapatkan otoritas.",
       );
     } catch (error) {
       const code =

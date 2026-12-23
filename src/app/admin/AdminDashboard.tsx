@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { onAuthStateChanged } from "firebase/auth";
+import { onAuthStateChanged, signOut } from "firebase/auth";
 import {
   Award,
   Bell,
@@ -12,6 +12,7 @@ import {
   BriefcaseBusiness,
   ChevronRight,
   Database,
+  FilePenLine,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -28,7 +29,12 @@ import styles from "./AdminDashboard.module.css";
 const menuItems = [
   { label: "Dashboard", icon: LayoutDashboard, href: "/admin", active: true },
   { label: "Pengguna", icon: Users, href: "/admin/users", adminOnly: true },
-  { label: "Inventaris Aset", icon: Database },
+  { label: "Input Profil", icon: FilePenLine, href: "/admin/profile" },
+  {
+    label: "Inventaris Aset",
+    icon: Database,
+    href: "/admin/inventory",
+  },
   { label: "LMS", icon: BookOpen },
   { label: "PKL", icon: BriefcaseBusiness },
   { label: "UKK", icon: Award },
@@ -61,9 +67,16 @@ const activities = [
 
 const modules = [
   {
+    title: "Input Profil",
+    description: "Kelola visi, misi, pembelajaran, fasilitas, dan tim.",
+    icon: FilePenLine,
+    href: "/admin/profile",
+  },
+  {
     title: "Inventaris Aset",
     description: "Kelola perangkat, lokasi, kondisi, dan peminjaman.",
     icon: Database,
+    href: "/admin/inventory",
   },
   {
     title: "Learning Management",
@@ -86,6 +99,15 @@ export function AdminDashboard() {
   const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAuthorized, setIsAuthorized] = useState(false);
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      router.replace("/login");
+    } catch {
+      window.alert("Gagal keluar. Periksa koneksi dan coba kembali.");
+    }
+  };
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -175,10 +197,14 @@ export function AdminDashboard() {
             <Settings aria-hidden="true" size={19} />
             <span>Pengaturan</span>
           </button>
-          <Link href="/login" className={styles.navigationItem}>
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            className={styles.navigationItem}
+          >
             <LogOut aria-hidden="true" size={19} />
             <span>Keluar</span>
-          </Link>
+          </button>
         </div>
       </aside>
 
@@ -284,8 +310,28 @@ export function AdminDashboard() {
                 </div>
               </div>
               <div className={styles.modulesGrid}>
-                {modules.map(({ title, description, icon: Icon }) => (
-                  <button key={title} type="button" className={styles.moduleCard}>
+                {modules.map(({ title, description, icon: Icon, href }) =>
+                  href ? (
+                    <Link
+                      key={title}
+                      href={href}
+                      className={styles.moduleCard}
+                    >
+                      <span className={styles.moduleIcon}>
+                        <Icon aria-hidden="true" size={22} />
+                      </span>
+                      <span>
+                        <strong>{title}</strong>
+                        <small>{description}</small>
+                      </span>
+                      <ChevronRight aria-hidden="true" size={18} />
+                    </Link>
+                  ) : (
+                    <button
+                      key={title}
+                      type="button"
+                      className={styles.moduleCard}
+                    >
                     <span className={styles.moduleIcon}>
                       <Icon aria-hidden="true" size={22} />
                     </span>
@@ -294,8 +340,9 @@ export function AdminDashboard() {
                       <small>{description}</small>
                     </span>
                     <ChevronRight aria-hidden="true" size={18} />
-                  </button>
-                ))}
+                    </button>
+                  ),
+                )}
               </div>
             </section>
 

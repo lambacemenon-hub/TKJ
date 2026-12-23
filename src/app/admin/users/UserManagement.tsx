@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { onAuthStateChanged } from "firebase/auth";
+import { onAuthStateChanged, signOut } from "firebase/auth";
 import {
   collection,
   doc,
@@ -21,6 +21,7 @@ import {
   BriefcaseBusiness,
   CheckCircle2,
   Database,
+  FilePenLine,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -146,6 +147,16 @@ export function UserManagement() {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [isLoadingUsers, setIsLoadingUsers] = useState(true);
   const [listError, setListError] = useState("");
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      router.replace("/login");
+    } catch {
+      setStatusKind("error");
+      setStatus("Gagal keluar. Periksa koneksi dan coba kembali.");
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -325,10 +336,14 @@ export function UserManagement() {
             <span>Pengguna</span>
             <span className={shell.activeDot} />
           </Link>
-          <button type="button" className={shell.navigationItem}>
+          <Link href="/admin/profile" className={shell.navigationItem}>
+            <FilePenLine aria-hidden="true" size={19} />
+            <span>Input Profil</span>
+          </Link>
+          <Link href="/admin/inventory" className={shell.navigationItem}>
             <Database aria-hidden="true" size={19} />
             <span>Inventaris Aset</span>
-          </button>
+          </Link>
           <button type="button" className={shell.navigationItem}>
             <BookOpen aria-hidden="true" size={19} />
             <span>LMS</span>
@@ -348,10 +363,14 @@ export function UserManagement() {
             <Settings aria-hidden="true" size={19} />
             <span>Pengaturan</span>
           </button>
-          <Link href="/login" className={shell.navigationItem}>
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            className={shell.navigationItem}
+          >
             <LogOut aria-hidden="true" size={19} />
             <span>Keluar</span>
-          </Link>
+          </button>
         </div>
       </aside>
 

@@ -38,7 +38,6 @@ export function PhotoCarousel() {
   useEffect(() => {
     if (!selectedPhoto) return;
 
-    const closeTimer = window.setTimeout(() => setSelectedPhoto(null), 4000);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
@@ -49,7 +48,6 @@ export function PhotoCarousel() {
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      window.clearTimeout(closeTimer);
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };

@@ -588,6 +588,9 @@
 @media (max-width: 767px) {
   .page {
     display: block;
+    width: 100vw;
+    max-width: 100vw;
+    overflow-x: clip;
   }
 
   .sidebar {
@@ -595,8 +598,14 @@
     inset: 0 auto 0 0;
     z-index: 50;
     width: min(84vw, 286px);
+    height: 100vh;
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     transform: translateX(-100%);
     transition: transform 220ms ease;
+    box-shadow: 18px 0 45px rgba(2, 28, 30, 0.24);
   }
 
   .sidebarOpen {
@@ -613,9 +622,10 @@
     inset: 0;
     z-index: 40;
     display: block;
+    height: 100vh;
+    height: 100dvh;
     border: 0;
-    background: rgba(2, 28, 30, 0.55);
-    backdrop-filter: blur(4px);
+    background: rgba(2, 28, 30, 0.62);
   }
 
   .topbar {
@@ -684,5 +694,122 @@
 
   .pageTitle {
     font-size: 1.05rem;
+  }
+}
+
+@media (max-width: 300px) {
+  .sidebar {
+    width: 100vw;
+    max-width: 100vw;
+    padding: 14px 16px;
+  }
+
+  .sidebarHeader {
+    gap: 8px;
+  }
+
+  .brand {
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .brand span {
+    min-width: 0;
+  }
+
+  .brand strong {
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .brand small {
+    font-size: 0.58rem;
+    white-space: nowrap;
+  }
+
+  .logo {
+    width: 40px;
+    height: 40px;
+  }
+
+  .closeMenu {
+    flex: 0 0 auto;
+  }
+
+  .navigation {
+    margin-top: 24px;
+  }
+
+  .navigationItem {
+    gap: 8px;
+    padding: 10px 12px;
+    font-size: 0.82rem;
+  }
+
+  .topbar {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .topbarLeft {
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .menuButton,
+  .iconButton {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 auto;
+  }
+
+  .pageTitle {
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  .topbarActions {
+    gap: 4px;
+  }
+
+  .profile {
+    display: none;
+  }
+}
+
+@media (max-width: 240px) {
+  .sidebar {
+    padding: 12px 10px;
+  }
+
+  .brand {
+    gap: 6px;
+  }
+
+  .logo {
+    width: 32px;
+    height: 32px;
+  }
+
+  .brand strong {
+    font-size: 0.68rem;
+  }
+
+  .brand small {
+    font-size: 0.52rem;
+  }
+
+  .navigationItem {
+    gap: 7px;
+    padding: 9px 10px;
+    font-size: 0.76rem;
+  }
+
+  .topbar {
+    padding: 8px;
+  }
+
+  .pageTitle {
+    font-size: 0.78rem;
   }
 }
