@@ -5,14 +5,16 @@ import { Profile } from "@/components/sections/Profile";
 import { Stats } from "@/components/sections/Stats";
 import { Services } from "@/components/sections/Services";
 
-export default function Home() {
+export function LandingPage() {
   return (
     <>
       <Navbar />
-      <Hero />
-      <Stats />
-      <Profile />
-      <Services />
+      <main>
+        <Hero />
+        <Stats />
+        <Profile />
+        <Services />
+      </main>
       <Footer />
     </>
   );

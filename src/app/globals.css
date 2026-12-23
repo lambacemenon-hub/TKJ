@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #0F172A;
+  --background: #6FB98F;
+  --foreground: #021C1E;
 }
 
 @theme inline {
@@ -23,8 +23,8 @@ html {
 }
 
 ::selection {
-  background: #f2cd62;
-  color: #061d33;
+  background: #021C1E;
+  color: #F6F8F8;
 }
 
 @keyframes pulse-slow {

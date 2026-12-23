@@ -1,12 +1,30 @@
 import type { StatItemProps } from "@/types";
 
-export function StatItem({ stat }: StatItemProps) {
+const cardColors = [
+  "bg-[#F6F8F8]",
+  "bg-[#FFE89A]",
+  "bg-[#2C7873]",
+  "bg-[#004445]",
+];
+
+const textColors = [
+  "text-[#021C1E]",
+  "text-[#021C1E]",
+  "text-white",
+  "text-white",
+];
+
+export function StatItem({ stat, index }: StatItemProps) {
+  const colorIndex = index % cardColors.length;
+
   return (
-    <div className="border-l border-[#E6EBEF] px-5 py-2 first:border-l-0 sm:px-8">
-      <p className="text-4xl font-semibold tracking-tight text-[#0B7A75] sm:text-5xl">
+    <div
+      className={`min-h-[150px] rounded-[15px] p-6 shadow-[0_12px_35px_rgba(2,28,30,0.12)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_42px_rgba(2,28,30,0.18)] ${cardColors[colorIndex]} ${textColors[colorIndex]}`}
+    >
+      <p className="text-4xl font-black tracking-tight sm:text-5xl">
         {stat.value}
       </p>
-      <p className="mt-2 text-sm text-[#64748B]">{stat.label}</p>
+      <p className="mt-3 text-sm font-semibold opacity-75">{stat.label}</p>
     </div>
   );
 }

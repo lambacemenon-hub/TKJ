@@ -9,8 +9,8 @@ export const siteData: SiteData = {
       { label: "Sistem", href: "#systems" },
       { label: "Kontak", href: "#contact" },
     ],
-    cta: "Jelajahi Sistem",
-    ctaHref: "#systems",
+    cta: "Login",
+    ctaHref: "/login",
     ariaLabel: "Navigasi utama",
   },
   hero: {
@@ -55,7 +55,7 @@ export const siteData: SiteData = {
       "Setiap modul saling terhubung untuk mendukung pembelajaran, pengelolaan aset, praktik industri, dan penilaian kompetensi.",
     items: [
       {
-        title: "Inventaris Aset",
+        title: "Aset",
         description:
           "Pantau perangkat, lokasi, kondisi, dan riwayat peminjaman aset jurusan secara terstruktur.",
         icon: "Database",
@@ -69,14 +69,14 @@ export const siteData: SiteData = {
         href: "#contact",
       },
       {
-        title: "Sistem PKL",
+        title: "PKL",
         description:
           "Kelola pendaftaran, pembimbingan, logbook, penilaian, dan laporan praktik kerja industri.",
         icon: "BriefcaseBusiness",
         href: "#contact",
       },
       {
-        title: "Uji Kompetensi",
+        title: "UKK",
         description:
           "Dukung proses asesmen, bukti kompetensi, jadwal, hasil, dan sertifikasi peserta didik.",
         icon: "Award",

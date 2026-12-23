@@ -5,7 +5,7 @@ import { ServiceCard } from "@/components/ui/ServiceCard";
 
 export function Services() {
   return (
-    <section id="systems" className="bg-[#F3F9F8] py-24 sm:py-28 lg:py-32">
+    <section id="systems" className="bg-[#F6F8F8] py-24 sm:py-28 lg:py-32">
       <Container>
         <SectionHeading
           eyebrow={siteData.services.eyebrow}
@@ -14,9 +14,9 @@ export function Services() {
           align="center"
         />
 
-        <div className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-          {siteData.services.items.map((service) => (
-            <ServiceCard key={service.title} service={service} />
+        <div className="mt-14 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-2 lg:grid-cols-4">
+          {siteData.services.items.map((service, index) => (
+            <ServiceCard key={service.title} service={service} index={index} />
           ))}
         </div>
       </Container>

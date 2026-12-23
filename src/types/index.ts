@@ -37,10 +37,12 @@ export type SectionHeadingProps = {
 
 export type ServiceCardProps = {
   service: Service;
+  index: number;
 };
 
 export type StatItemProps = {
   stat: Stat;
+  index: number;
 };
 
 export type SiteData = {

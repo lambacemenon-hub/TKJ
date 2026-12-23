@@ -1,0 +1,45 @@
+.section {
+  position: relative;
+}
+
+.section::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    #b7791f 16%,
+    #ffe89a 38%,
+    #fff7d6 50%,
+    #ffe89a 62%,
+    #b7791f 84%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 8px rgba(255, 232, 154, 0.9),
+    0 0 18px rgba(255, 202, 77, 0.55);
+}
+
+.section::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 18%;
+  z-index: 3;
+  width: 64%;
+  height: 5px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.95),
+    transparent
+  );
+  filter: blur(2px);
+  opacity: 0.85;
+  pointer-events: none;
+}
