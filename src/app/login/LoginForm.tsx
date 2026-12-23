@@ -61,6 +61,11 @@ export function LoginForm() {
         return;
       }
 
+      if (accountRole === "Siswa") {
+        router.replace("/siswa");
+        return;
+      }
+
       if (
         accountRole === "Guru" ||
         accountRole === "Kepala Program" ||
@@ -70,11 +75,7 @@ export function LoginForm() {
         return;
       }
 
-      setStatus(
-        accountRole === "Siswa"
-          ? "Akses Inventaris Aset belum tersedia untuk role Siswa. Hubungi admin untuk mendapatkan otoritas."
-          : "Role akun belum dikenali. Hubungi admin untuk mendapatkan otoritas.",
-      );
+      setStatus("Role akun belum dikenali. Hubungi admin untuk mendapatkan otoritas.");
     } catch (error) {
       const code =
         typeof error === "object" &&
@@ -103,7 +104,7 @@ export function LoginForm() {
   };
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit}>
+    <form className={styles.form} method="post" onSubmit={handleSubmit}>
       <div className={styles.field}>
         <label htmlFor="role" className={styles.label}>
           Masuk sebagai

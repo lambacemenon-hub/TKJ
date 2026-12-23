@@ -1,6 +1,6 @@
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.42fr);
+  grid-template-columns: minmax(280px, 0.42fr) minmax(0, 1fr);
   gap: 14px;
   align-items: start;
 }
@@ -34,6 +34,111 @@
   line-height: 1.5;
 }
 
+.accountModeSwitch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.accountModeButton {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid rgba(44, 120, 115, 0.2);
+  border-radius: 12px;
+  background: #f6f8f8;
+  color: #2c7873;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.accountModeButton:hover:not(:disabled),
+.accountModeButtonActive {
+  border-color: #2c7873;
+  background: rgba(44, 120, 115, 0.1);
+  color: #004445;
+}
+
+.accountModeButton:focus-visible {
+  outline: 3px solid rgba(44, 120, 115, 0.25);
+  outline-offset: 2px;
+}
+
+.accountModeButton:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.importTools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+  border: 1px solid rgba(44, 120, 115, 0.12);
+  border-radius: 14px;
+  background: #f6f8f8;
+  padding: 12px;
+}
+
+.importActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.secondaryButton,
+.exportButton {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid rgba(44, 120, 115, 0.2);
+  border-radius: 10px;
+  background: #ffffff;
+  color: #2c7873;
+  padding: 8px 11px;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease;
+}
+
+.secondaryButton:hover:not(:disabled),
+.exportButton:hover:not(:disabled) {
+  border-color: #2c7873;
+  background: rgba(44, 120, 115, 0.08);
+}
+
+.secondaryButton:disabled,
+.exportButton:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
 .form {
   display: flex;
   flex-direction: column;
@@ -50,6 +155,12 @@
   color: #021c1e;
   font-size: 0.76rem;
   font-weight: 750;
+}
+
+.fieldHint {
+  color: rgba(2, 28, 30, 0.58);
+  font-size: 0.7rem;
+  line-height: 1.5;
 }
 
 .input {
@@ -198,14 +309,169 @@
   font-size: 0.76rem;
 }
 
+.listModeSwitch {
+  display: inline-flex;
+  gap: 6px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: #f0f5f4;
+  padding: 4px;
+}
+
+.listModeButton {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: rgba(2, 28, 30, 0.65);
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.listModeButtonActive {
+  background: #ffffff;
+  color: #004445;
+  box-shadow: 0 2px 8px rgba(2, 28, 30, 0.08);
+}
+
+.studentList {
+  min-width: 0;
+}
+
+.studentToolbar {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.5fr) repeat(2, minmax(120px, 0.7fr)) auto;
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.studentSearch {
+  display: flex;
+  min-width: 0;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(44, 120, 115, 0.18);
+  border-radius: 10px;
+  background: #f6f8f8;
+  color: #2c7873;
+  padding: 8px 10px;
+}
+
+.studentSearch input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #021c1e;
+  font: inherit;
+  font-size: 0.74rem;
+  outline: none;
+}
+
+.studentSearch:focus-within {
+  border-color: #2c7873;
+  box-shadow: 0 0 0 3px rgba(44, 120, 115, 0.1);
+}
+
+.filterField {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+  color: rgba(2, 28, 30, 0.65);
+  font-size: 0.66rem;
+  font-weight: 750;
+}
+
+.filterSelect {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid rgba(44, 120, 115, 0.18);
+  border-radius: 10px;
+  background: #ffffff;
+  color: #021c1e;
+  padding: 8px 9px;
+  font: inherit;
+  font-size: 0.72rem;
+}
+
+.exportActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.exportButton {
+  min-height: 40px;
+}
+
+.actionStatus {
+  margin: 0 0 12px;
+  border-radius: 9px;
+  padding: 9px 11px;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.actionStatusSuccess {
+  background: rgba(111, 185, 143, 0.15);
+  color: #176044;
+}
+
+.actionStatusError {
+  background: rgba(214, 40, 40, 0.1);
+  color: #982323;
+}
+
+.resultCount {
+  margin: 12px 0 0;
+  color: rgba(2, 28, 30, 0.55);
+  font-size: 0.68rem;
+}
+
 @media (max-width: 1100px) {
   .layout {
     grid-template-columns: 1fr;
+  }
+
+  .studentToolbar {
+    grid-template-columns: minmax(180px, 1fr) repeat(2, minmax(120px, 0.7fr));
+  }
+
+  .exportActions {
+    grid-column: 1 / -1;
   }
 }
 
 @media (max-width: 767px) {
   .panel {
     padding: 18px;
+  }
+
+  .studentToolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .studentSearch {
+    grid-column: 1 / -1;
+  }
+
+  .exportActions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 420px) {
+  .accountModeSwitch {
+    grid-template-columns: 1fr;
   }
 }

@@ -3,11 +3,19 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import {
+  type ChangeEvent,
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import {
   collection,
   doc,
+  getDoc,
   getDocs,
   serverTimestamp,
   setDoc,
@@ -21,12 +29,17 @@ import {
   BriefcaseBusiness,
   CheckCircle2,
   Database,
+  Download,
+  FileSpreadsheet,
+  FileText,
   FilePenLine,
+  GraduationCap,
   LayoutDashboard,
   LogOut,
   Menu,
   Search,
   Settings,
+  Upload,
   UserPlus,
   Users,
   X,
@@ -38,18 +51,42 @@ import {
   userRoles,
   type UserRole,
 } from "@/lib/userRoles";
+import { AdminAccountMenu } from "../AdminAccountMenu";
 import shell from "../AdminDashboard.module.css";
+import {
+  downloadStudentExcel,
+  downloadStudentPdf,
+  downloadStudentTemplate,
+  readStudentImportFile,
+  studentClasses,
+  studentGenders,
+  type StudentExportRow,
+} from "./studentSpreadsheet";
 import styles from "./UserManagement.module.css";
 
+const studentLevels = ["X", "XI", "XII"] as const;
+
 type StatusKind = "success" | "error" | "info";
+type AccountMode = "student" | "user";
+type RegisteredView = "users" | "students";
+type StudentLevelFilter = "all" | (typeof studentLevels)[number];
+type StudentGenderFilter = "all" | (typeof studentGenders)[number];
+type UserCreationRole = Exclude<UserRole, "Siswa">;
 
 type UserProfile = {
   uid: string;
   name: string;
   email: string;
   role: UserRole;
+  studentId: string;
+  className: string;
+  gender: string;
   createdAt: Timestamp | null;
 };
+
+const userCreationRoles = userRoles.filter(
+  (item): item is UserCreationRole => item !== "Siswa",
+);
 
 type SignUpResponse = {
   localId?: string;
@@ -61,6 +98,9 @@ type SignUpResponse = {
 function getSignUpError(message?: string) {
   if (message === "EMAIL_EXISTS") {
     return "Email tersebut sudah digunakan oleh akun lain.";
+  }
+  if (message === "INVALID_LOGIN_CREDENTIALS") {
+    return "Email akun sudah ada, tetapi password yang dimasukkan tidak cocok.";
   }
   if (message?.startsWith("WEAK_PASSWORD")) {
     return "Password harus terdiri dari minimal 6 karakter.";
@@ -77,6 +117,32 @@ function getSignUpError(message?: string) {
   return message
     ? `Firebase Auth menolak permintaan: ${message}`
     : "Firebase Auth tidak dapat membuat akun.";
+}
+
+async function signInExistingAuthAccount(email: string, password: string) {
+  const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
+  if (!apiKey) {
+    throw new Error("Konfigurasi NEXT_PUBLIC_FIREBASE_API_KEY belum tersedia.");
+  }
+
+  const response = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email,
+        password,
+        returnSecureToken: true,
+      }),
+    },
+  );
+  const body = (await response.json()) as SignUpResponse;
+  if (!response.ok || !body.localId) {
+    throw new Error(getSignUpError(body.error?.message));
+  }
+
+  return body.localId;
 }
 
 async function createAuthAccount(email: string, password: string) {
@@ -100,10 +166,66 @@ async function createAuthAccount(email: string, password: string) {
   const body = (await response.json()) as SignUpResponse;
 
   if (!response.ok || !body.localId) {
+    if (body.error?.message === "EMAIL_EXISTS") {
+      return signInExistingAuthAccount(email, password);
+    }
     throw new Error(getSignUpError(body.error?.message));
   }
 
   return body.localId;
+}
+
+type NewUserProfile = {
+  name: string;
+  email: string;
+  password: string;
+  role: UserRole;
+  student?: {
+    studentId: string;
+    className: string;
+    gender: string;
+  };
+};
+
+async function saveNewUserProfile({
+  name,
+  email,
+  password,
+  role,
+  student,
+}: NewUserProfile) {
+  const uid = await createAuthAccount(email, password);
+  const userDocument = doc(db, "users", uid);
+
+  let existingProfile;
+  try {
+    existingProfile = await getDoc(userDocument);
+  } catch {
+    throw new Error(
+      "Akun Auth berhasil dibuat, tetapi izin untuk memeriksa profil Firestore ditolak. Deploy rules Firestore terbaru, lalu coba lagi.",
+    );
+  }
+
+  if (existingProfile.exists()) {
+    throw new Error(
+      "Akun dengan email tersebut sudah memiliki profil. Gunakan email lain.",
+    );
+  }
+
+  try {
+    await setDoc(userDocument, {
+      uid,
+      name,
+      email,
+      role,
+      createdAt: serverTimestamp(),
+      ...(student ?? {}),
+    });
+  } catch {
+    throw new Error(
+      "Akun Auth berhasil dibuat, tetapi profil Firestore gagal disimpan. Deploy rules Firestore terbaru, lalu coba lagi; akun Auth yang sudah ada akan dipulihkan otomatis.",
+    );
+  }
 }
 
 async function fetchUserProfiles(): Promise<UserProfile[]> {
@@ -123,6 +245,11 @@ async function fetchUserProfiles(): Promise<UserProfile[]> {
             : "Tanpa nama",
         email: typeof data.email === "string" ? data.email : "",
         role: profileRole,
+        studentId:
+          typeof data.studentId === "string" ? data.studentId : "",
+        className:
+          typeof data.className === "string" ? data.className : "",
+        gender: typeof data.gender === "string" ? data.gender : "",
         createdAt:
           data.createdAt instanceof Timestamp ? data.createdAt : null,
       };
@@ -140,13 +267,52 @@ export function UserManagement() {
   const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAuthorized, setIsAuthorized] = useState(false);
-  const [role, setRole] = useState<UserRole>("Siswa");
+  const [role, setRole] = useState<UserCreationRole>("Guru");
+  const [accountMode, setAccountMode] = useState<AccountMode>("user");
   const [isCreating, setIsCreating] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const [isDownloadingTemplate, setIsDownloadingTemplate] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState<
+    "excel" | "pdf" | null
+  >(null);
   const [status, setStatus] = useState("");
   const [statusKind, setStatusKind] = useState<StatusKind>("info");
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [registeredView, setRegisteredView] =
+    useState<RegisteredView>("users");
+  const [studentSearch, setStudentSearch] = useState("");
+  const [studentLevel, setStudentLevel] =
+    useState<StudentLevelFilter>("all");
+  const [studentGender, setStudentGender] =
+    useState<StudentGenderFilter>("all");
+  const [studentActionMessage, setStudentActionMessage] = useState("");
+  const [studentActionError, setStudentActionError] = useState(false);
   const [isLoadingUsers, setIsLoadingUsers] = useState(true);
   const [listError, setListError] = useState("");
+  const importInputRef = useRef<HTMLInputElement>(null);
+
+  const studentUsers = users.filter((user) => user.role === "Siswa");
+  const normalizedSearch = studentSearch.trim().toLocaleLowerCase();
+  const filteredStudents = studentUsers.filter((student) => {
+    const matchesSearch =
+      !normalizedSearch ||
+      [
+        student.name,
+        student.studentId,
+        student.className,
+        student.gender,
+        student.email,
+      ].some((value) => value.toLocaleLowerCase().includes(normalizedSearch));
+    const matchesLevel =
+      studentLevel === "all" ||
+      student.className.split(/\s+/)[0] === studentLevel;
+    const matchesGender =
+      studentGender === "all" || student.gender === studentGender;
+
+    return matchesSearch && matchesLevel && matchesGender;
+  });
+  const isCreatingAccount = isCreating || isImporting;
+  const isFormBusy = isCreatingAccount || isDownloadingTemplate;
 
   const handleLogout = async () => {
     try {
@@ -187,6 +353,7 @@ export function UserManagement() {
     try {
       const profiles = await fetchUserProfiles();
       setUsers(profiles);
+      setListError("");
     } catch {
       setListError(
         "Daftar pengguna gagal dimuat. Periksa izin Firestore dan koneksi.",
@@ -235,10 +402,29 @@ export function UserManagement() {
     const form = event.currentTarget;
     const formData = new FormData(form);
     const name = String(formData.get("name") ?? "").trim();
-    const email = String(formData.get("email") ?? "").trim();
-    const password = String(formData.get("password") ?? "");
+    const studentId = String(formData.get("studentId") ?? "").trim();
+    const studentClass = String(formData.get("studentClass") ?? "");
+    const gender = String(formData.get("gender") ?? "");
+    const email =
+      accountMode === "student"
+        ? `${studentId}@mail.com`
+        : String(formData.get("email") ?? "").trim();
+    const password =
+      accountMode === "student"
+        ? studentId
+        : String(formData.get("password") ?? "");
+    const accountRole = accountMode === "student" ? "Siswa" : role;
 
-    if (!name || !email || password.length < 6) {
+    if (accountMode === "student") {
+      if (!name || !/^\d{6,}$/.test(studentId) || !studentClass || !gender) {
+        setStatusKind("error");
+        setStatus(
+          "Nama, NIS/NISN minimal 6 angka, kelas, dan jenis kelamin wajib diisi.",
+        );
+        setIsCreating(false);
+        return;
+      }
+    } else if (!name || !email || password.length < 6) {
       setStatusKind("error");
       setStatus("Nama, email, dan password (minimal 6 karakter) wajib diisi.");
       setIsCreating(false);
@@ -246,29 +432,30 @@ export function UserManagement() {
     }
 
     try {
-      const uid = await createAuthAccount(email, password);
-
-      try {
-        await setDoc(doc(db, "users", uid), {
-          uid,
-          name,
-          email,
-          role,
-          createdAt: serverTimestamp(),
-        });
-      } catch {
-        setStatusKind("error");
-        setStatus(
-          "Akun Auth berhasil dibuat, tetapi profil Firestore gagal disimpan. Periksa izin Firestore dan coba simpan ulang.",
-        );
-        setIsCreating(false);
-        return;
-      }
+      await saveNewUserProfile({
+        name,
+        email,
+        password,
+        role: accountRole,
+        ...(accountMode === "student"
+          ? {
+              student: {
+                studentId,
+                className: studentClass,
+                gender,
+              },
+            }
+          : {}),
+      });
 
       form.reset();
-      setRole("Siswa");
+      setRole("Guru");
       setStatusKind("success");
-      setStatus(`Akun ${name} dengan role ${role} berhasil dibuat.`);
+      setStatus(
+        accountMode === "student"
+          ? `Akun siswa ${name} berhasil dibuat. Email: ${email}; password awal: ${studentId}.`
+          : `Akun ${name} dengan role ${accountRole} berhasil dibuat.`,
+      );
       setListError("");
       await loadUsers();
     } catch (error) {
@@ -280,6 +467,146 @@ export function UserManagement() {
       );
     } finally {
       setIsCreating(false);
+    }
+  };
+
+  const handleDownloadTemplate = async () => {
+    setIsDownloadingTemplate(true);
+    setStatus("");
+    try {
+      await downloadStudentTemplate();
+      setStatusKind("success");
+      setStatus("Format Excel akun siswa berhasil diunduh.");
+    } catch (error) {
+      setStatusKind("error");
+      setStatus(
+        error instanceof Error
+          ? error.message
+          : "Format Excel gagal diunduh.",
+      );
+    } finally {
+      setIsDownloadingTemplate(false);
+    }
+  };
+
+  const handleImportStudents = async (
+    event: ChangeEvent<HTMLInputElement>,
+  ) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    setIsImporting(true);
+    setStatus("");
+    try {
+      const { students: importedStudents, errors } =
+        await readStudentImportFile(file);
+      if (importedStudents.length === 0) {
+        setStatusKind(errors.length > 0 ? "error" : "info");
+        setStatus(
+          errors.length > 0
+            ? `Tidak ada data valid untuk diimpor. ${errors.slice(0, 5).join(" ")}`
+            : "File tidak berisi data siswa.",
+        );
+        return;
+      }
+
+      const failures = [...errors];
+      let createdCount = 0;
+      for (const [index, student] of importedStudents.entries()) {
+        setStatusKind("info");
+        setStatus(
+          `Mengimpor akun siswa ${index + 1} dari ${importedStudents.length}...`,
+        );
+        try {
+          await saveNewUserProfile({
+            name: student.name,
+            email: `${student.studentId}@mail.com`,
+            password: student.studentId,
+            role: "Siswa",
+            student: {
+              studentId: student.studentId,
+              className: student.className,
+              gender: student.gender,
+            },
+          });
+          createdCount += 1;
+        } catch (error) {
+          failures.push(
+            `Baris ${student.rowNumber}: ${
+              error instanceof Error
+                ? error.message
+                : "Gagal membuat akun."
+            }`,
+          );
+        }
+      }
+
+      await loadUsers();
+      setRegisteredView("students");
+      const failureDetails = failures.slice(0, 4).join(" ");
+      const moreFailures =
+        failures.length > 4 ? ` Dan ${failures.length - 4} error lainnya.` : "";
+      setStatusKind(
+        failures.length === 0
+          ? "success"
+          : createdCount > 0
+            ? "info"
+            : "error",
+      );
+      setStatus(
+        `Impor selesai: ${createdCount} berhasil, ${failures.length} gagal. ${failureDetails}${moreFailures}`,
+      );
+    } catch (error) {
+      setStatusKind("error");
+      setStatus(
+        error instanceof Error
+          ? error.message
+          : "File siswa gagal dibaca.",
+      );
+    } finally {
+      input.value = "";
+      setIsImporting(false);
+    }
+  };
+
+  const handleExportStudents = async (format: "excel" | "pdf") => {
+    const exportRows: StudentExportRow[] = filteredStudents.map((student) => ({
+      name: student.name,
+      studentId: student.studentId,
+      className: student.className,
+      gender: student.gender,
+      email: student.email,
+      createdAt: student.createdAt
+        ? student.createdAt.toDate().toLocaleDateString("id-ID")
+        : "-",
+    }));
+
+    setExportingFormat(format);
+    setStudentActionMessage("");
+    try {
+      if (format === "excel") {
+        await downloadStudentExcel(exportRows);
+      } else {
+        await downloadStudentPdf(exportRows);
+      }
+      setStudentActionError(false);
+      setStudentActionMessage(
+        `${exportRows.length} data siswa berhasil diekspor ke ${
+          format === "excel" ? "Excel" : "PDF"
+        }.`,
+      );
+    } catch (error) {
+      setStudentActionError(true);
+      setStudentActionMessage(
+        error instanceof Error
+          ? error.message
+          : "Data siswa gagal diekspor.",
+      );
+    } finally {
+      setExportingFormat(null);
     }
   };
 
@@ -416,13 +743,7 @@ export function UserManagement() {
               <Bell aria-hidden="true" size={20} />
               <span className={shell.notificationDot} />
             </button>
-            <div className={shell.profile}>
-              <span className={shell.avatar}>AD</span>
-              <span className={shell.profileText}>
-                <strong>Administrator</strong>
-                <small>Admin Portal</small>
-              </span>
-            </div>
+            <AdminAccountMenu onLogout={() => void handleLogout()} />
           </div>
         </header>
 
@@ -438,13 +759,94 @@ export function UserManagement() {
             <section className={styles.panel}>
               <div className={styles.panelHeading}>
                 <div>
-                  <h2>Buat Akun Baru</h2>
+                  <h2>
+                    {accountMode === "student"
+                      ? "Buat Akun Siswa"
+                      : "Buat Akun Pengguna"}
+                  </h2>
                   <p>
-                    Akun Firebase Auth dan profil pengguna akan dibuat
-                    bersamaan.
+                    {accountMode === "student"
+                      ? "Role akun otomatis menjadi Siswa. NIS/NISN digunakan sebagai email dan password awal."
+                      : "Akun Firebase Auth dan profil pengguna akan dibuat bersamaan."}
                   </p>
                 </div>
               </div>
+
+              <div
+                className={styles.accountModeSwitch}
+                role="group"
+                aria-label="Jenis akun"
+              >
+                <button
+                  type="button"
+                  aria-pressed={accountMode === "student"}
+                  disabled={isFormBusy}
+                  onClick={() => {
+                    setAccountMode("student");
+                    setStatus("");
+                  }}
+                  className={`${styles.accountModeButton} ${
+                    accountMode === "student" ? styles.accountModeButtonActive : ""
+                  }`}
+                >
+                  <GraduationCap aria-hidden="true" size={18} />
+                  Buat akun siswa
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={accountMode === "user"}
+                  disabled={isFormBusy}
+                  onClick={() => {
+                    setAccountMode("user");
+                    setStatus("");
+                  }}
+                  className={`${styles.accountModeButton} ${
+                    accountMode === "user" ? styles.accountModeButtonActive : ""
+                  }`}
+                >
+                  <UserPlus aria-hidden="true" size={18} />
+                  Buat akun pengguna
+                </button>
+              </div>
+
+              {accountMode === "student" ? (
+                <div className={styles.importTools}>
+                  <div className={styles.importActions}>
+                    <button
+                      type="button"
+                      onClick={() => void handleDownloadTemplate()}
+                      disabled={isFormBusy}
+                      className={styles.secondaryButton}
+                    >
+                      <Download aria-hidden="true" size={17} />
+                      {isDownloadingTemplate
+                        ? "Menyiapkan format..."
+                        : "Unduh format"}
+                    </button>
+                    <input
+                      ref={importInputRef}
+                      type="file"
+                      accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                      aria-label="Pilih file Excel siswa"
+                      className={styles.visuallyHidden}
+                      onChange={(event) => void handleImportStudents(event)}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => importInputRef.current?.click()}
+                      disabled={isFormBusy}
+                      className={styles.secondaryButton}
+                    >
+                      <Upload aria-hidden="true" size={17} />
+                      {isImporting ? "Mengimpor..." : "Import Excel"}
+                    </button>
+                  </div>
+                  <p className={styles.fieldHint}>
+                    Format Excel memuat Nama Lengkap, NIS/NISN, Kelas, dan
+                    Jenis Kelamin.
+                  </p>
+                </div>
+              ) : null}
 
               <form className={styles.form} onSubmit={handleSubmit}>
                 <div className={styles.field}>
@@ -459,58 +861,131 @@ export function UserManagement() {
                     className={styles.input}
                   />
                 </div>
-                <div className={styles.field}>
-                  <label htmlFor="email">Email</label>
-                  <input
-                    id="email"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="nama@sekolah.sch.id"
-                    required
-                    className={styles.input}
-                  />
-                </div>
-                <div className={styles.field}>
-                  <label htmlFor="password">Password awal</label>
-                  <input
-                    id="password"
-                    name="password"
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={6}
-                    placeholder="Minimal 6 karakter"
-                    required
-                    className={styles.input}
-                  />
-                </div>
-                <div className={styles.field}>
-                  <label htmlFor="role">Role pengguna</label>
-                  <select
-                    id="role"
-                    name="role"
-                    value={role}
-                    onChange={(event) =>
-                      setRole(event.target.value as UserRole)
-                    }
-                    required
-                    className={styles.input}
-                  >
-                    {userRoles.map((item) => (
-                      <option key={item} value={item}>
-                        {item}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {accountMode === "student" ? (
+                  <>
+                    <div className={styles.field}>
+                      <label htmlFor="studentId">NIS/NISN</label>
+                      <input
+                        id="studentId"
+                        name="studentId"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        minLength={6}
+                        pattern="[0-9]+"
+                        placeholder="Masukkan NIS atau NISN"
+                        required
+                        className={styles.input}
+                      />
+                      <small className={styles.fieldHint}>
+                        NIS/NISN minimal 6 angka dan digunakan sebagai password
+                        awal. Email akun dibuat dengan format NIS/NISN@mail.com.
+                      </small>
+                    </div>
+                    <div className={styles.field}>
+                      <label htmlFor="studentClass">Kelas</label>
+                      <select
+                        id="studentClass"
+                        name="studentClass"
+                        defaultValue=""
+                        required
+                        className={styles.input}
+                      >
+                        <option value="" disabled>
+                          Pilih kelas
+                        </option>
+                        {studentClasses.map((studentClassName) => (
+                          <option
+                            key={studentClassName}
+                            value={studentClassName}
+                          >
+                            {studentClassName}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className={styles.field}>
+                      <label htmlFor="gender">Jenis kelamin</label>
+                      <select
+                        id="gender"
+                        name="gender"
+                        defaultValue=""
+                        required
+                        className={styles.input}
+                      >
+                        <option value="" disabled>
+                          Pilih jenis kelamin
+                        </option>
+                        {studentGenders.map((studentGender) => (
+                          <option key={studentGender} value={studentGender}>
+                            {studentGender}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className={styles.field}>
+                      <label htmlFor="email">Email</label>
+                      <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="nama@sekolah.sch.id"
+                        required
+                        className={styles.input}
+                      />
+                    </div>
+                    <div className={styles.field}>
+                      <label htmlFor="password">Password awal</label>
+                      <input
+                        id="password"
+                        name="password"
+                        type="password"
+                        autoComplete="new-password"
+                        minLength={6}
+                        placeholder="Minimal 6 karakter"
+                        required
+                        className={styles.input}
+                      />
+                    </div>
+                    <div className={styles.field}>
+                      <label htmlFor="role">Role pengguna</label>
+                      <select
+                        id="role"
+                        name="role"
+                        value={role}
+                        onChange={(event) =>
+                          setRole(event.target.value as UserCreationRole)
+                        }
+                        required
+                        className={styles.input}
+                      >
+                        {userCreationRoles.map((item) => (
+                          <option key={item} value={item}>
+                            {item}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </>
+                )}
 
                 <button
                   type="submit"
-                  disabled={isCreating}
+                  disabled={isCreatingAccount}
                   className={styles.submitButton}
                 >
                   <UserPlus aria-hidden="true" size={18} />
-                  {isCreating ? "Membuat akun..." : "Buat pengguna"}
+                  {isImporting
+                    ? "Mengimpor akun..."
+                    : isCreating
+                      ? "Membuat akun..."
+                    : accountMode === "student"
+                      ? "Buat akun siswa"
+                      : "Buat akun pengguna"}
                 </button>
 
                 {status ? (
@@ -539,14 +1014,190 @@ export function UserManagement() {
               <div className={styles.panelHeading}>
                 <div>
                   <h2>Pengguna Terdaftar</h2>
-                  <p>Profil pengguna yang tersimpan di Firestore.</p>
+                  <p>Data pengguna dan siswa yang tersimpan di Firestore.</p>
                 </div>
+              </div>
+
+              <div
+                className={styles.listModeSwitch}
+                role="group"
+                aria-label="Jenis data terdaftar"
+              >
+                <button
+                  type="button"
+                  aria-pressed={registeredView === "users"}
+                  onClick={() => setRegisteredView("users")}
+                  className={`${styles.listModeButton} ${
+                    registeredView === "users" ? styles.listModeButtonActive : ""
+                  }`}
+                >
+                  <Users aria-hidden="true" size={17} />
+                  Semua pengguna
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={registeredView === "students"}
+                  onClick={() => setRegisteredView("students")}
+                  className={`${styles.listModeButton} ${
+                    registeredView === "students" ? styles.listModeButtonActive : ""
+                  }`}
+                >
+                  <GraduationCap aria-hidden="true" size={17} />
+                  Siswa
+                </button>
               </div>
 
               {listError ? (
                 <p className={styles.listError}>{listError}</p>
               ) : isLoadingUsers ? (
                 <p className={styles.empty}>Memuat pengguna...</p>
+              ) : registeredView === "students" ? (
+                <div className={styles.studentList}>
+                  <div className={styles.studentToolbar}>
+                    <label className={styles.studentSearch}>
+                      <Search aria-hidden="true" size={17} />
+                      <input
+                        type="search"
+                        value={studentSearch}
+                        onChange={(event) => setStudentSearch(event.target.value)}
+                        placeholder="Cari nama atau NIS/NISN..."
+                        aria-label="Cari siswa"
+                      />
+                    </label>
+                    <label className={styles.filterField}>
+                      <span>Tingkat</span>
+                      <select
+                        value={studentLevel}
+                        onChange={(event) =>
+                          setStudentLevel(
+                            event.target.value as StudentLevelFilter,
+                          )
+                        }
+                        aria-label="Filter tingkat"
+                        className={styles.filterSelect}
+                      >
+                        <option value="all">Semua tingkat</option>
+                        {studentLevels.map((level) => (
+                          <option key={level} value={level}>
+                            Kelas {level}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className={styles.filterField}>
+                      <span>Jenis kelamin</span>
+                      <select
+                        value={studentGender}
+                        onChange={(event) =>
+                          setStudentGender(
+                            event.target.value as StudentGenderFilter,
+                          )
+                        }
+                        aria-label="Filter jenis kelamin"
+                        className={styles.filterSelect}
+                      >
+                        <option value="all">Semua</option>
+                        {studentGenders.map((gender) => (
+                          <option key={gender} value={gender}>
+                            {gender}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <div className={styles.exportActions}>
+                      <button
+                        type="button"
+                        onClick={() => void handleExportStudents("excel")}
+                        disabled={
+                          filteredStudents.length === 0 || exportingFormat !== null
+                        }
+                        className={styles.exportButton}
+                      >
+                        <FileSpreadsheet aria-hidden="true" size={16} />
+                        {exportingFormat === "excel" ? "Menyiapkan..." : "Excel"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleExportStudents("pdf")}
+                        disabled={
+                          filteredStudents.length === 0 || exportingFormat !== null
+                        }
+                        className={styles.exportButton}
+                      >
+                        <FileText aria-hidden="true" size={16} />
+                        {exportingFormat === "pdf" ? "Menyiapkan..." : "PDF"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {studentActionMessage ? (
+                    <p
+                      className={`${styles.actionStatus} ${
+                        studentActionError
+                          ? styles.actionStatusError
+                          : styles.actionStatusSuccess
+                      }`}
+                      role="status"
+                      aria-live="polite"
+                    >
+                      {studentActionMessage}
+                    </p>
+                  ) : null}
+
+                  {filteredStudents.length === 0 ? (
+                    <p className={styles.empty}>
+                      {studentUsers.length === 0
+                        ? "Belum ada akun siswa."
+                        : "Tidak ada siswa yang cocok dengan pencarian atau filter."}
+                    </p>
+                  ) : (
+                    <div className={styles.tableWrap}>
+                      <table className={styles.table}>
+                        <thead>
+                          <tr>
+                            <th>Nama</th>
+                            <th>NIS/NISN</th>
+                            <th>Kelas</th>
+                            <th>Jenis Kelamin</th>
+                            <th>Email</th>
+                            <th>Dibuat</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredStudents.map((student) => (
+                            <tr key={student.uid}>
+                              <td>
+                                <span className={styles.userName}>
+                                  {student.name}
+                                </span>
+                              </td>
+                              <td>{student.studentId || "-"}</td>
+                              <td>{student.className || "-"}</td>
+                              <td>{student.gender || "-"}</td>
+                              <td>
+                                <span className={styles.userEmail}>
+                                  {student.email || "-"}
+                                </span>
+                              </td>
+                              <td>
+                                {student.createdAt
+                                  ? student.createdAt
+                                      .toDate()
+                                      .toLocaleDateString("id-ID")
+                                  : "-"}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                  <p className={styles.resultCount}>
+                    Menampilkan {filteredStudents.length} dari{" "}
+                    {studentUsers.length} siswa. Ekspor mengikuti pencarian dan
+                    filter aktif.
+                  </p>
+                </div>
               ) : users.length === 0 ? (
                 <p className={styles.empty}>Belum ada pengguna terdaftar.</p>
               ) : (

@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { doc, getDoc } from "firebase/firestore";
@@ -16,12 +15,13 @@ import {
 } from "lucide-react";
 import { siteData } from "@/data/site";
 import { db } from "@/lib/firebase";
-import { isProfilePageData } from "@/lib/profileContent";
+import { getProfilePhotoSrc, isProfilePageData } from "@/lib/profileContent";
 import type { ProfilePageData } from "@/types";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { PhotoFrame } from "@/components/ui/PhotoFrame";
 
 const facilityIcons = {
   Network,
@@ -64,14 +64,14 @@ function FacilityPhotoCarousel({
       aria-live="polite"
       className="mt-6 overflow-hidden rounded-2xl bg-[#004445]/10"
     >
-      <Image
+      <PhotoFrame
         key={photo.src}
-        src={photo.src}
+        src={getProfilePhotoSrc(photo.src, photo.driveFileId)}
         alt={photo.alt}
         width={640}
         height={360}
         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-        className="h-44 w-full object-cover"
+        className="h-44 w-full bg-[#004445]/10"
       />
       {photos.length > 1 ? (
         <div
@@ -384,21 +384,26 @@ export function ProfilePage() {
               align="center"
             />
 
-            <div className="mt-14 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-14 flex flex-wrap gap-5">
               {profile.team.members.map((member) => (
                 <article
                   key={member.name}
-                  className="rounded-[2rem] border border-[#004445]/10 bg-[#F6F8F8] p-6 text-center"
+                  className="group w-full min-w-0 flex-grow rounded-[2rem] border border-[#004445]/10 bg-[#F6F8F8] p-6 text-center transition hover:-translate-y-1 hover:border-[#6FB98F] hover:shadow-[0_18px_45px_rgba(2,28,30,0.12)] sm:w-[calc(50%_-_10px)] lg:w-auto lg:basis-[calc(25%_-_15px)]"
                 >
-                  <div className="mx-auto overflow-hidden rounded-full border-4 border-white bg-[#6FB98F]/25 shadow-sm">
-                    <Image
-                      src={member.photoSrc}
-                      alt={member.photoAlt}
-                      width={96}
-                      height={96}
-                      className="h-24 w-24 object-cover"
-                    />
-                  </div>
+                  <PhotoFrame
+                    src={getProfilePhotoSrc(
+                      member.photoSrc,
+                      member.photoDriveFileId,
+                    )}
+                    alt={member.photoAlt}
+                    width={640}
+                    height={480}
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                    className="aspect-[4/3] max-h-72 w-full rounded-2xl bg-[#6FB98F]/20 transition-transform duration-500 group-hover:scale-105"
+                    imageClassName={
+                      member.photoSrc === "/tkj-logo.png" ? "p-6" : ""
+                    }
+                  />
                   <h3 className="mt-5 text-lg font-semibold text-[#021C1E]">
                     {member.name}
                   </h3>

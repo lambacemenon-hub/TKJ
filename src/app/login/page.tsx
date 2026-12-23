@@ -6,7 +6,7 @@ import { LoginForm } from "./LoginForm";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
-  title: "Login — TKJ SMKN 2 Kolaka",
+  title: "TKJ SMKN 2 Kolaka",
   description:
     "Halaman login portal terpadu Jurusan Teknik Komputer dan Jaringan SMKN 2 Kolaka.",
 };

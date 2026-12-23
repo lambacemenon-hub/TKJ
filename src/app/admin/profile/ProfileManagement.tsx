@@ -3,7 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import {
+  FormEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import {
   doc,
@@ -32,7 +37,8 @@ import {
 } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
 import { getAccountRole } from "@/lib/userRoles";
-import { isProfilePageData } from "@/lib/profileContent";
+import { AdminAccountMenu } from "../AdminAccountMenu";
+import { getProfilePhotoSrc, isProfilePageData } from "@/lib/profileContent";
 import { siteData } from "@/data/site";
 import type {
   ProfilePageData,
@@ -43,6 +49,100 @@ import shell from "../AdminDashboard.module.css";
 import styles from "./ProfileManagement.module.css";
 
 type StatusKind = "success" | "error" | "info";
+
+type DriveStatus = {
+  connected: boolean;
+  accountEmail: string | null;
+};
+
+type DrivePhotoUpload = {
+  fileId: string;
+  src: string;
+};
+
+const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024;
+const allowedPhotoTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isDriveStatus(value: unknown): value is DriveStatus {
+  return (
+    isRecord(value) &&
+    typeof value.connected === "boolean" &&
+    (typeof value.accountEmail === "string" || value.accountEmail === null)
+  );
+}
+
+function isDrivePhotoUpload(value: unknown): value is DrivePhotoUpload {
+  return (
+    isRecord(value) &&
+    typeof value.fileId === "string" &&
+    typeof value.src === "string"
+  );
+}
+
+async function requestDriveApi(path: string, init: RequestInit = {}) {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error("Sesi admin berakhir. Silakan masuk kembali.");
+  }
+
+  const headers = new Headers(init.headers);
+  headers.set("Authorization", `Bearer ${await user.getIdToken()}`);
+  const response = await fetch(path, { ...init, headers });
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error("Respons server Google Drive tidak valid.");
+  }
+
+  if (!response.ok) {
+    const message =
+      isRecord(payload) && typeof payload.error === "string"
+        ? payload.error
+        : "Permintaan Google Drive gagal.";
+    throw new Error(message);
+  }
+
+  return payload;
+}
+
+async function uploadAdminDrivePhoto(file: File) {
+  const formData = new FormData();
+  formData.set("photo", file);
+  const result = await requestDriveApi("/api/admin/drive/upload", {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!isDrivePhotoUpload(result)) {
+    throw new Error("Server tidak mengembalikan informasi foto yang valid.");
+  }
+
+  return result;
+}
+
+async function deleteAdminDrivePhoto(fileId: string) {
+  const result = await requestDriveApi("/api/admin/drive/delete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fileId }),
+  });
+
+  if (!isRecord(result) || result.deleted !== true) {
+    throw new Error("Server tidak mengonfirmasi penghapusan foto.");
+  }
+}
+
+function getDrivePhotoErrorMessage(error: unknown) {
+  return error instanceof Error
+    ? error.message
+    : "Foto gagal diproses oleh server Google Drive.";
+}
 
 function toLines(items: string[]) {
   return items.join("\n");
@@ -64,6 +164,35 @@ export function ProfileManagement() {
   const [form, setForm] = useState<ProfilePageData>(siteData.profilePage);
   const [status, setStatus] = useState("");
   const [statusKind, setStatusKind] = useState<StatusKind>("info");
+  const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
+  const [isConnectingDrive, setIsConnectingDrive] = useState(false);
+  const [isDriveStatusLoading, setIsDriveStatusLoading] = useState(true);
+  const [driveSetupMessage, setDriveSetupMessage] = useState("");
+  const [driveStatus, setDriveStatus] = useState<DriveStatus>({
+    connected: false,
+    accountEmail: null,
+  });
+  const managedDriveFileIds = useRef(new Set<string>());
+  const isDriveConnected = driveStatus.connected;
+
+  const connectGoogleDrive = async () => {
+    setIsConnectingDrive(true);
+    setDriveSetupMessage("");
+    try {
+      const result = await requestDriveApi("/api/admin/drive/setup", {
+        method: "POST",
+      });
+      if (!isRecord(result) || typeof result.authorizationUrl !== "string") {
+        throw new Error("Server tidak memberikan alamat setup Google Drive.");
+      }
+
+      window.location.assign(result.authorizationUrl);
+    } catch (error) {
+      setDriveSetupMessage(getDrivePhotoErrorMessage(error));
+    } finally {
+      setIsConnectingDrive(false);
+    }
+  };
 
   const handleLogout = async () => {
     try {
@@ -88,17 +217,203 @@ export function ProfileManagement() {
           labIndex === index
             ? {
                 ...lab,
-                photos: urls.map((src, photoIndex) => ({
-                  src,
-                  alt:
-                    alts[photoIndex]?.trim() ||
-                    `Foto ruangan ${lab.name || index + 1}`,
-                })),
+                photos: urls.map((src, photoIndex) => {
+                  const previousPhoto = lab.photos[photoIndex];
+                  return {
+                    src,
+                    alt:
+                      alts[photoIndex]?.trim() ||
+                      `Foto ruangan ${lab.name || index + 1}`,
+                    ...(previousPhoto?.src === src &&
+                    previousPhoto.storagePath
+                      ? { storagePath: previousPhoto.storagePath }
+                      : {}),
+                    ...(previousPhoto?.src === src &&
+                    previousPhoto.driveFileId
+                      ? { driveFileId: previousPhoto.driveFileId }
+                      : {}),
+                  };
+                }),
               }
             : lab,
         ),
       },
     }));
+  };
+
+  const removeFacilityPhoto = (labIndex: number, photoIndex: number) => {
+    setForm((current) => ({
+      ...current,
+      facilities: {
+        ...current.facilities,
+        labs: current.facilities.labs.map((lab, index) =>
+          index === labIndex
+            ? {
+                ...lab,
+                photos: lab.photos.filter((_, index) => index !== photoIndex),
+              }
+            : lab,
+        ),
+      },
+    }));
+  };
+
+  const handleFacilityPhotoUpload = async (
+    labIndex: number,
+    files: FileList | null,
+  ) => {
+    const selectedFiles = Array.from(files ?? []);
+    if (selectedFiles.length === 0) {
+      return;
+    }
+
+    const invalidFile = selectedFiles.find(
+      (file) =>
+        !allowedPhotoTypes.has(file.type) || file.size > MAX_PHOTO_SIZE_BYTES,
+    );
+    if (invalidFile) {
+      setStatusKind("error");
+      setStatus(
+        "Pilih foto berformat JPG, PNG, atau WebP dengan ukuran maksimal 5 MB per file.",
+      );
+      return;
+    }
+
+    if (!isDriveConnected) {
+      setStatusKind("error");
+      setStatus(
+        "Selesaikan setup akun Google sekolah terlebih dahulu sebelum mengunggah foto.",
+      );
+      return;
+    }
+
+    setStatus("");
+    setIsUploadingPhotos(true);
+    const uploadedPhotos: ProfilePageFacility["photos"] = [];
+    let failedUploads = 0;
+    let firstUploadError = "";
+
+    try {
+      const lab = form.facilities.labs[labIndex];
+
+      for (const file of selectedFiles) {
+        try {
+          const uploadedPhoto = await uploadAdminDrivePhoto(file);
+          managedDriveFileIds.current.add(uploadedPhoto.fileId);
+          uploadedPhotos.push({
+            src: uploadedPhoto.src,
+            alt: `Foto ruangan ${lab?.name || labIndex + 1}`,
+            driveFileId: uploadedPhoto.fileId,
+          });
+        } catch (error) {
+          console.warn(`Gagal mengunggah foto ${file.name}:`, error);
+          if (!firstUploadError) {
+            firstUploadError = getDrivePhotoErrorMessage(error);
+          }
+          failedUploads += 1;
+        }
+      }
+
+      if (uploadedPhotos.length > 0) {
+        setForm((current) => ({
+          ...current,
+          facilities: {
+            ...current.facilities,
+            labs: current.facilities.labs.map((currentLab, index) =>
+              index === labIndex
+                ? {
+                    ...currentLab,
+                    photos: [...currentLab.photos, ...uploadedPhotos],
+                  }
+                : currentLab,
+            ),
+          },
+        }));
+      }
+
+      if (failedUploads > 0) {
+        setStatusKind("error");
+        setStatus(
+          `${uploadedPhotos.length} foto berhasil ditambahkan; ${failedUploads} foto gagal diunggah. ${firstUploadError}`,
+        );
+      } else {
+        setStatusKind("info");
+        setStatus(
+          `${uploadedPhotos.length} foto ditambahkan. Simpan konten profil untuk menerbitkannya.`,
+        );
+      }
+    } catch (error) {
+      console.warn("Gagal memulai unggahan foto:", error);
+      setStatusKind("error");
+      setStatus(getDrivePhotoErrorMessage(error));
+    } finally {
+      setIsUploadingPhotos(false);
+    }
+  };
+
+  const handleTeamPhotoUpload = async (
+    memberIndex: number,
+    file: File | undefined,
+  ) => {
+    if (!file) {
+      return;
+    }
+
+    if (
+      !allowedPhotoTypes.has(file.type) ||
+      file.size > MAX_PHOTO_SIZE_BYTES
+    ) {
+      setStatusKind("error");
+      setStatus(
+        "Pilih foto berformat JPG, PNG, atau WebP dengan ukuran maksimal 5 MB.",
+      );
+      return;
+    }
+
+    if (!isDriveConnected) {
+      setStatusKind("error");
+      setStatus(
+        "Selesaikan setup akun Google sekolah terlebih dahulu sebelum mengunggah foto.",
+      );
+      return;
+    }
+
+    setStatus("");
+    setIsUploadingPhotos(true);
+
+    try {
+      const uploadedPhoto = await uploadAdminDrivePhoto(file);
+      managedDriveFileIds.current.add(uploadedPhoto.fileId);
+
+      setForm((current) => ({
+        ...current,
+        team: {
+          ...current.team,
+          members: current.team.members.map((member, index) =>
+            index === memberIndex
+              ? {
+                  ...member,
+                  photoSrc: uploadedPhoto.src,
+                  photoDriveFileId: uploadedPhoto.fileId,
+                  photoAlt: member.name.trim()
+                    ? `Foto ${member.name.trim()}`
+                    : "Foto anggota tim pengajar",
+                }
+              : member,
+          ),
+        },
+      }));
+      setStatusKind("info");
+      setStatus(
+        "Foto anggota berhasil diunggah. Simpan konten profil untuk menerbitkannya.",
+      );
+    } catch (error) {
+      console.warn("Gagal mengunggah foto anggota tim:", error);
+      setStatusKind("error");
+      setStatus(getDrivePhotoErrorMessage(error));
+    } finally {
+      setIsUploadingPhotos(false);
+    }
   };
 
   useEffect(() => {
@@ -132,6 +447,62 @@ export function ProfileManagement() {
     }
 
     let active = true;
+    const loadDriveStatus = async () => {
+      const url = new URL(window.location.href);
+      const setupResult = url.searchParams.get("driveSetup");
+      if (setupResult) {
+        url.searchParams.delete("driveSetup");
+        window.history.replaceState(window.history.state, "", url.toString());
+      }
+
+      try {
+        const result = await requestDriveApi("/api/admin/drive/status", {
+          cache: "no-store",
+        });
+        if (!isDriveStatus(result)) {
+          throw new Error("Status Google Drive dari server tidak valid.");
+        }
+        if (active) {
+          setDriveStatus(result);
+          setDriveSetupMessage("");
+        }
+      } catch (error) {
+        if (active) {
+          setDriveStatus({ connected: false, accountEmail: null });
+          setDriveSetupMessage(getDrivePhotoErrorMessage(error));
+        }
+      } finally {
+        if (active) {
+          setIsDriveStatusLoading(false);
+        }
+      }
+
+      if (active && setupResult === "connected") {
+        setStatusKind("success");
+        setStatus("Akun Google resmi sekolah berhasil dikunci untuk semua admin.");
+      } else if (active && setupResult === "already") {
+        setStatusKind("info");
+        setStatus("Google Drive sudah dikonfigurasi dan tidak diganti.");
+      } else if (active && setupResult === "error") {
+        setStatusKind("error");
+        setStatus(
+          "Setup awal Google Drive gagal. Periksa konfigurasi OAuth dan coba lagi.",
+        );
+      }
+    };
+
+    void loadDriveStatus();
+    return () => {
+      active = false;
+    };
+  }, [isAuthorized]);
+
+  useEffect(() => {
+    if (!isAuthorized) {
+      return;
+    }
+
+    let active = true;
     const load = async () => {
       try {
         const snapshot = await getDoc(doc(db, "profilePage", "content"));
@@ -143,6 +514,18 @@ export function ProfileManagement() {
           const data = snapshot.data();
           if (isProfilePageData(data)) {
             setForm(data);
+            managedDriveFileIds.current = new Set(
+              [
+                ...data.facilities.labs.flatMap((lab) =>
+                  lab.photos.flatMap((photo) =>
+                    photo.driveFileId ? [photo.driveFileId] : [],
+                  ),
+                ),
+                ...data.team.members.flatMap((member) =>
+                  member.photoDriveFileId ? [member.photoDriveFileId] : [],
+                ),
+              ],
+            );
           } else {
             setStatusKind("error");
             setStatus(
@@ -272,7 +655,20 @@ export function ProfileManagement() {
       team: {
         ...current.team,
         members: current.team.members.map((member, memberIndex) =>
-          memberIndex === index ? { ...member, [field]: value } : member,
+          memberIndex === index
+            ? {
+                ...member,
+                [field]: value,
+                ...(field === "name"
+                  ? {
+                      photoAlt:
+                        typeof value === "string" && value.trim()
+                          ? `Foto ${value.trim()}`
+                          : "Foto anggota tim pengajar",
+                    }
+                  : {}),
+              }
+            : member,
         ),
       },
     }));
@@ -329,8 +725,57 @@ export function ProfileManagement() {
         ...form,
         updatedAt: serverTimestamp(),
       });
-      setStatusKind("success");
-      setStatus("Konten profil berhasil disimpan.");
+
+      const savedDriveFileIds = new Set(
+        [
+          ...form.facilities.labs.flatMap((lab) =>
+            lab.photos.flatMap((photo) =>
+              photo.driveFileId ? [photo.driveFileId] : [],
+            ),
+          ),
+          ...form.team.members.flatMap((member) =>
+            member.photoDriveFileId ? [member.photoDriveFileId] : [],
+          ),
+        ],
+      );
+      const obsoleteDriveFileIds = Array.from(
+        managedDriveFileIds.current,
+      ).filter((fileId) => !savedDriveFileIds.has(fileId));
+      let failedDeletions = 0;
+      if (obsoleteDriveFileIds.length > 0) {
+        if (!isDriveConnected) {
+          failedDeletions = obsoleteDriveFileIds.length;
+        } else {
+          const deletionResults = await Promise.allSettled(
+            obsoleteDriveFileIds.map((fileId) =>
+              deleteAdminDrivePhoto(fileId),
+            ),
+          );
+
+          deletionResults.forEach((result, index) => {
+            const fileId = obsoleteDriveFileIds[index];
+            if (result.status === "fulfilled" && fileId) {
+              managedDriveFileIds.current.delete(fileId);
+            } else if (result.status === "rejected") {
+              failedDeletions += 1;
+              console.error(
+                `Gagal menghapus foto Google Drive ${fileId}:`,
+                result.reason,
+              );
+            }
+          });
+        }
+      }
+
+      if (failedDeletions > 0) {
+        setStatusKind("info");
+        setStatus(
+          `Konten profil berhasil disimpan, tetapi ${failedDeletions} foto lama tidak dapat dihapus dari Google Drive. Periksa koneksi server lalu simpan ulang.`,
+        );
+      } else {
+        setStatusKind("success");
+        setStatus("Konten profil berhasil disimpan.");
+      }
     } catch (error) {
       console.error("Gagal menyimpan konten profil:", error);
       setStatusKind("error");
@@ -467,13 +912,7 @@ export function ProfileManagement() {
               <Bell aria-hidden="true" size={20} />
               <span className={shell.notificationDot} />
             </button>
-            <div className={shell.profile}>
-              <span className={shell.avatar}>AD</span>
-              <span className={shell.profileText}>
-                <strong>Administrator</strong>
-                <small>Admin Portal</small>
-              </span>
-            </div>
+            <AdminAccountMenu onLogout={() => void handleLogout()} />
           </div>
         </header>
 
@@ -489,6 +928,49 @@ export function ProfileManagement() {
             <p className={styles.empty}>Memuat konten profil...</p>
           ) : (
             <form className={styles.form} onSubmit={handleSubmit}>
+              <section className={styles.panel}>
+                <div className={styles.panelHeading}>
+                  <h2>Penyimpanan Foto Google Drive</h2>
+                  <p>
+                    Akun Google resmi sekolah cukup dihubungkan satu kali saat
+                    setup. Sesudah terkunci, semua admin mengunggah tanpa
+                    memilih akun Google.
+                  </p>
+                </div>
+                {driveSetupMessage ? (
+                  <p className={styles.fieldHint} role="status">
+                    {driveSetupMessage}
+                  </p>
+                ) : null}
+                {isDriveStatusLoading ? (
+                  <p className={styles.fieldHint}>Memeriksa koneksi Google Drive...</p>
+                ) : isDriveConnected ? (
+                  <p className={styles.fieldHint} role="status">
+                    Terkunci pada akun sekolah{" "}
+                    <strong>{driveStatus.accountEmail}</strong>. Admin tidak
+                    perlu memilih akun lagi. Foto yang diunggah di sini dapat
+                    dilihat publik.
+                  </p>
+                ) : (
+                  <>
+                    <p className={styles.fieldHint}>
+                      Admin yang melakukan setup awal perlu memilih akun resmi
+                      sekolah satu kali.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => void connectGoogleDrive()}
+                      disabled={isConnectingDrive}
+                      className={styles.addButton}
+                    >
+                      {isConnectingDrive
+                        ? "Menyiapkan koneksi..."
+                        : "Kunci akun Google resmi sekolah"}
+                    </button>
+                  </>
+                )}
+              </section>
+
               <section className={styles.panel}>
                 <div className={styles.panelHeading}>
                   <h2>Header Profil</h2>
@@ -661,7 +1143,7 @@ export function ProfileManagement() {
                 <div className={styles.cardGrid}>
                   {form.facilities.labs.map((lab, index) => (
                     <div
-                      key={`${index}-${lab.name}`}
+                      key={index}
                       className={styles.subCard}
                     >
                       <div className={styles.subCardHeading}>
@@ -670,6 +1152,7 @@ export function ProfileManagement() {
                           <button
                             type="button"
                             onClick={() => removeFacility(index)}
+                            disabled={isSaving || isUploadingPhotos}
                             aria-label={`Hapus ruangan ${index + 1}`}
                             className={styles.removeButton}
                           >
@@ -762,6 +1245,60 @@ export function ProfileManagement() {
                           className={`${styles.input} ${styles.textarea}`}
                         />
                       </div>
+                      <div className={styles.photoList}>
+                        {lab.photos.map((photo, photoIndex) => (
+                          <div
+                            key={`${photo.storagePath ?? photo.src}-${photoIndex}`}
+                            className={styles.photoItem}
+                          >
+                            <span className={styles.photoLabel}>
+                              Foto {photoIndex + 1}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                removeFacilityPhoto(index, photoIndex)
+                              }
+                              disabled={lab.photos.length <= 1 || isSaving}
+                              aria-label={`Hapus foto ${photoIndex + 1} dari ruangan ${index + 1}`}
+                              className={styles.removeButton}
+                            >
+                              <Trash2 aria-hidden="true" size={16} />
+                              Hapus foto
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`lab-photo-upload-${index}`}>
+                          Unggah foto ruangan
+                        </label>
+                        <input
+                          id={`lab-photo-upload-${index}`}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          multiple
+                          disabled={
+                            !isDriveConnected || isUploadingPhotos || isSaving
+                          }
+                          onChange={(event) => {
+                            void handleFacilityPhotoUpload(
+                              index,
+                              event.currentTarget.files,
+                            );
+                            event.currentTarget.value = "";
+                          }}
+                          className={styles.input}
+                        />
+                        <small className={styles.fieldHint}>
+                          Disarankan 1920 x 1080 px (rasio 16:9). JPG, PNG,
+                          atau WebP; maksimal 5 MB per foto.
+                          {!isDriveConnected
+                            ? " Selesaikan setup akun sekolah untuk mengunggah."
+                            : ""}
+                          {isUploadingPhotos ? " Mengunggah..." : ""}
+                        </small>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -771,7 +1308,7 @@ export function ProfileManagement() {
                 <div className={styles.panelHeading}>
                   <h2>Tim Pengajar & Pengelola</h2>
                   <p>
-                    Nama, jabatan, keahlian, dan foto placeholder tim.
+                    Nama, jabatan, keahlian, dan foto anggota tim pengajar.
                   </p>
                   <button
                     type="button"
@@ -785,7 +1322,7 @@ export function ProfileManagement() {
                 <div className={styles.cardGrid}>
                   {form.team.members.map((member, index) => (
                     <div
-                      key={`${index}-${member.name}`}
+                      key={index}
                       className={styles.subCard}
                     >
                       <div className={styles.subCardHeading}>
@@ -794,6 +1331,7 @@ export function ProfileManagement() {
                           <button
                             type="button"
                             onClick={() => removeTeamMember(index)}
+                            disabled={isSaving || isUploadingPhotos}
                             aria-label={`Hapus anggota ${index + 1}`}
                             className={styles.removeButton}
                           >
@@ -852,39 +1390,47 @@ export function ProfileManagement() {
                           className={`${styles.input} ${styles.textarea}`}
                         />
                       </div>
-                      <div className={styles.field}>
-                        <label htmlFor={`member-photo-${index}`}>
-                          URL foto
-                        </label>
-                        <input
-                          id={`member-photo-${index}`}
-                          value={member.photoSrc}
-                          onChange={(event) =>
-                            updateTeamMember(
-                              index,
-                              "photoSrc",
-                              event.target.value,
-                            )
-                          }
-                          required
-                          className={styles.input}
+                      <div className={styles.memberPhotoField}>
+                        <Image
+                          src={getProfilePhotoSrc(
+                            member.photoSrc,
+                            member.photoDriveFileId,
+                          )}
+                          alt={member.photoAlt}
+                          width={88}
+                          height={88}
+                          unoptimized
+                          className={styles.memberPhotoPreview}
                         />
-                      </div>
-                      <div className={styles.field}>
-                        <label htmlFor={`member-alt-${index}`}>Alt foto</label>
-                        <input
-                          id={`member-alt-${index}`}
-                          value={member.photoAlt}
-                          onChange={(event) =>
-                            updateTeamMember(
-                              index,
-                              "photoAlt",
-                              event.target.value,
-                            )
-                          }
-                          required
-                          className={styles.input}
-                        />
+                        <div className={styles.field}>
+                          <label htmlFor={`member-photo-upload-${index}`}>
+                            Unggah foto anggota
+                          </label>
+                          <input
+                            id={`member-photo-upload-${index}`}
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            disabled={
+                              !isDriveConnected || isUploadingPhotos || isSaving
+                            }
+                            onChange={(event) => {
+                              void handleTeamPhotoUpload(
+                                index,
+                                event.currentTarget.files?.[0],
+                              );
+                              event.currentTarget.value = "";
+                            }}
+                            className={styles.input}
+                          />
+                          <small className={styles.fieldHint}>
+                            Disarankan 1200 x 900 px (rasio 4:3). JPG, PNG,
+                            atau WebP; maksimal 5 MB.
+                            {!isDriveConnected
+                              ? " Selesaikan setup akun sekolah untuk mengunggah."
+                              : ""}
+                            {isUploadingPhotos ? " Mengunggah..." : ""}
+                          </small>
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -967,11 +1513,15 @@ export function ProfileManagement() {
 
               <button
                 type="submit"
-                disabled={isSaving}
+                disabled={isSaving || isUploadingPhotos}
                 className={styles.submitButton}
               >
                 <Save aria-hidden="true" size={18} />
-                {isSaving ? "Menyimpan..." : "Simpan konten profil"}
+                {isUploadingPhotos
+                  ? "Mengunggah foto..."
+                  : isSaving
+                    ? "Menyimpan..."
+                    : "Simpan konten profil"}
               </button>
 
               {status ? (

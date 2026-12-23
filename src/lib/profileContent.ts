@@ -4,8 +4,47 @@ import type {
   ProfilePageTeamMember,
 } from "@/types";
 
+const DRIVE_FILE_ID_PATTERN = /^[\w-]{10,256}$/;
+const PROFILE_PHOTO_ENDPOINT = "/api/profile-photo";
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+function getDriveFileId(src: string) {
+  try {
+    const url = new URL(src, "https://tkj.invalid");
+    const host = url.hostname.toLowerCase();
+
+    if (
+      host === "drive.google.com" ||
+      host === "drive.usercontent.google.com"
+    ) {
+      return url.searchParams.get("id");
+    }
+
+    if (url.pathname === PROFILE_PHOTO_ENDPOINT) {
+      return url.searchParams.get("fileId");
+    }
+
+    if (host.endsWith(".googleusercontent.com")) {
+      const match = url.pathname.match(/^\/d\/([\w-]+)(?:\/|$)/);
+      return match?.[1] ?? null;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+export function getProfilePhotoSrc(src: string, driveFileId?: string) {
+  const fileId = driveFileId ?? getDriveFileId(src);
+  if (!fileId || !DRIVE_FILE_ID_PATTERN.test(fileId)) {
+    return src;
+  }
+
+  return `${PROFILE_PHOTO_ENDPOINT}?fileId=${encodeURIComponent(fileId)}`;
 }
 
 function isStringArray(value: unknown): value is string[] {
@@ -26,7 +65,11 @@ function isFacility(value: unknown): value is ProfilePageFacility {
       (photo) =>
         isRecord(photo) &&
         typeof photo.src === "string" &&
-        typeof photo.alt === "string",
+        typeof photo.alt === "string" &&
+        (photo.storagePath === undefined ||
+          typeof photo.storagePath === "string") &&
+        (photo.driveFileId === undefined ||
+          typeof photo.driveFileId === "string"),
     ) &&
     (value.icon === "Network" ||
       value.icon === "Server" ||
@@ -42,7 +85,11 @@ function isTeamMember(value: unknown): value is ProfilePageTeamMember {
     typeof value.role === "string" &&
     isStringArray(value.skills) &&
     typeof value.photoSrc === "string" &&
-    typeof value.photoAlt === "string"
+    typeof value.photoAlt === "string" &&
+    (value.photoStoragePath === undefined ||
+      typeof value.photoStoragePath === "string") &&
+    (value.photoDriveFileId === undefined ||
+      typeof value.photoDriveFileId === "string")
   );
 }
 

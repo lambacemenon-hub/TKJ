@@ -38,6 +38,22 @@ service cloud.firestore {
         );
     }
 
+    function canStudentUpdateOwnProfile(uid) {
+      let changedKeys = request.resource.data.diff(resource.data).affectedKeys();
+      return isSignedIn()
+        && request.auth.uid == uid
+        && resource.data.role == "Siswa"
+        && changedKeys.hasOnly(["email", "welcomeModalSeen"])
+        && (
+          !changedKeys.hasAny(["email"])
+          || request.resource.data.email == request.auth.token.email
+        )
+        && (
+          !changedKeys.hasAny(["welcomeModalSeen"])
+          || request.resource.data.welcomeModalSeen == true
+        );
+    }
+
     match /users/{uid} {
       allow read: if isSignedIn()
         && (
@@ -46,12 +62,19 @@ service cloud.firestore {
           || accountRole() == "Admin"
         );
 
-      allow create: if isSignedIn()
-        && request.auth.uid == uid
-        && isAdminEmail()
-        && request.resource.data.role == "Admin";
-
-      allow update, delete: if isAdminEmail();
+      allow create: if canManageProfile()
+        && request.resource.data.uid == uid
+        && request.resource.data.role in [
+          "Siswa",
+          "Guru",
+          "Admin",
+          "Kepala Program",
+          "Kepala Sekolah"
+        ]
+        && request.resource.data.email is string
+        && request.resource.data.name is string;
+      allow update: if canManageProfile() || canStudentUpdateOwnProfile(uid);
+      allow delete: if canManageProfile();
     }
 
     match /assets/{assetId} {
@@ -61,6 +84,10 @@ service cloud.firestore {
     match /profilePage/{documentId} {
       allow read: if true;
       allow create, update, delete: if canManageProfile();
+    }
+
+    match /privateConfig/{documentId} {
+      allow read, write: if false;
     }
   }
 }

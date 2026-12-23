@@ -1,0 +1,240 @@
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  background: rgba(2, 28, 30, 0.62);
+  padding: 20px;
+}
+
+.modal {
+  width: min(100%, 560px);
+  max-height: min(90vh, 820px);
+  overflow-y: auto;
+  border: 1px solid rgba(44, 120, 115, 0.16);
+  border-radius: 20px;
+  background: #ffffff;
+  padding: 24px;
+  box-shadow: 0 24px 70px rgba(2, 28, 30, 0.28);
+}
+
+.accountModal {
+  width: min(100%, 900px);
+}
+
+.accountGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.modalHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.modalEyebrow {
+  margin: 0 0 6px;
+  color: #2c7873;
+  font-size: 0.68rem;
+  font-weight: 850;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.modalTitle {
+  margin: 0;
+  color: #021c1e;
+  font-size: 1.3rem;
+  font-weight: 900;
+}
+
+.modalDescription {
+  margin: 7px 0 0;
+  color: rgba(2, 28, 30, 0.62);
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.closeButton {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(44, 120, 115, 0.16);
+  border-radius: 11px;
+  background: #f6f8f8;
+  color: #2c7873;
+  cursor: pointer;
+}
+
+.accountSection {
+  min-width: 0;
+  border: 1px solid rgba(44, 120, 115, 0.12);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.accountSection + .accountSection {
+  margin-top: 0;
+}
+
+.sectionTitle {
+  margin: 0;
+  color: #021c1e;
+  font-size: 0.95rem;
+  font-weight: 850;
+}
+
+.sectionDescription {
+  margin: 6px 0 14px;
+  color: rgba(2, 28, 30, 0.6);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.accountGrid .form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.accountGrid .submitButton {
+  grid-column: 1 / -1;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  color: #021c1e;
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.input {
+  width: 100%;
+  border: 1px solid rgba(44, 120, 115, 0.2);
+  border-radius: 11px;
+  background: #f6f8f8;
+  color: #021c1e;
+  padding: 11px 12px;
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.input:focus-visible {
+  border-color: #2c7873;
+  outline: 3px solid rgba(44, 120, 115, 0.14);
+}
+
+.submitButton {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 11px;
+  background: #2c7873;
+  color: #ffffff;
+  padding: 10px 15px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.submitButton:hover:not(:disabled) {
+  background: #004445;
+}
+
+.submitButton:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.secondaryButton {
+  min-height: 42px;
+  border: 1px solid rgba(44, 120, 115, 0.22);
+  border-radius: 11px;
+  background: #ffffff;
+  color: #2c7873;
+  padding: 10px 15px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.secondaryButton:hover {
+  background: #f6f8f8;
+}
+
+.status {
+  margin: 0 0 16px;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.statusSuccess {
+  background: rgba(111, 185, 143, 0.16);
+  color: #176044;
+}
+
+.statusError {
+  background: rgba(214, 40, 40, 0.1);
+  color: #982323;
+}
+
+.welcomeText {
+  margin: 0 0 20px;
+  color: rgba(2, 28, 30, 0.72);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.welcomeButton {
+  width: 100%;
+}
+
+.welcomeButton + .welcomeButton {
+  margin-top: 9px;
+}
+
+@media (max-width: 760px) {
+  .accountGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .modalBackdrop {
+    padding: 12px;
+  }
+
+  .modal {
+    border-radius: 16px;
+    padding: 19px;
+  }
+
+  .accountGrid .form {
+    grid-template-columns: 1fr;
+  }
+}

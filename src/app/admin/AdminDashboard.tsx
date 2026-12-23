@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { getAccountRole } from "@/lib/userRoles";
+import { AdminAccountMenu } from "./AdminAccountMenu";
 import styles from "./AdminDashboard.module.css";
 
 const menuItems = [
@@ -243,13 +244,7 @@ export function AdminDashboard() {
               <Bell aria-hidden="true" size={20} />
               <span className={styles.notificationDot} />
             </button>
-            <div className={styles.profile}>
-              <span className={styles.avatar}>AD</span>
-              <span className={styles.profileText}>
-                <strong>Administrator</strong>
-                <small>Admin Portal</small>
-              </span>
-            </div>
+            <AdminAccountMenu onLogout={() => void handleLogout()} />
           </div>
         </header>
 

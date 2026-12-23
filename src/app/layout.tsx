@@ -16,6 +16,11 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: siteData.metadata.title,
   description: siteData.metadata.description,
+  icons: {
+    icon: "/tkj-logo.png",
+    shortcut: "/tkj-logo.png",
+    apple: "/tkj-logo.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

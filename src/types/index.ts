@@ -75,6 +75,8 @@ export type ProfilePageFacility = {
   photos: {
     src: string;
     alt: string;
+    storagePath?: string;
+    driveFileId?: string;
   }[];
 };
 
@@ -84,6 +86,8 @@ export type ProfilePageTeamMember = {
   skills: string[];
   photoSrc: string;
   photoAlt: string;
+  photoStoragePath?: string;
+  photoDriveFileId?: string;
 };
 
 export type ProfilePageData = {

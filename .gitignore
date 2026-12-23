@@ -32,6 +32,19 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# local credentials and private keys
+**/service-account*.json
+**/firebase-adminsdk*.json
+**/client_secret*.json
+**/oauth-credentials*.json
+**/google-credentials*.json
+**/credentials.json
+**/token.json
+*.p12
+*.pfx
+*.key
 
 # vercel
 .vercel
@@ -39,3 +52,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+#Oauthclient
+client
+
+promptLMS_Eng
+promptLMS_IDN
+handoff.txt
+/OauthClient
+prompt_handoff

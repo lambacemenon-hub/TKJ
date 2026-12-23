@@ -3,7 +3,7 @@ import { siteData } from "@/data/site";
 import { ProfilePage } from "./ProfilePage";
 
 export const metadata: Metadata = {
-  title: siteData.profilePage.metadata.title,
+  title: "TKJ SMKN 2 Kolaka",
   description: siteData.profilePage.metadata.description,
 };
 

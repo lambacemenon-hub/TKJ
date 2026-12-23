@@ -46,6 +46,7 @@ import {
 } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
 import { getAccountRole, type UserRole } from "@/lib/userRoles";
+import { AdminAccountMenu } from "../AdminAccountMenu";
 import shell from "../AdminDashboard.module.css";
 import styles from "./InventoryManagement.module.css";
 
@@ -598,13 +599,7 @@ export function InventoryManagement() {
               <Bell aria-hidden="true" size={20} />
               <span className={shell.notificationDot} />
             </button>
-            <div className={shell.profile}>
-              <span className={shell.avatar}>AD</span>
-              <span className={shell.profileText}>
-                <strong>Administrator</strong>
-                <small>Admin Portal</small>
-              </span>
-            </div>
+            <AdminAccountMenu onLogout={() => void handleLogout()} />
           </div>
         </header>
 

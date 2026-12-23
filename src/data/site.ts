@@ -138,7 +138,7 @@ export const siteData: SiteData = {
   },
   profilePage: {
     metadata: {
-      title: "Profil Jurusan TKJ — SMKN 2 Kolaka",
+      title: "TKJ SMKN 2 Kolaka",
       description:
         "Profil Jurusan Teknik Komputer dan Jaringan SMKN 2 Kolaka, mencakup visi, misi, peta pembelajaran, fasilitas, dan pengelola jurusan.",
     },
@@ -370,7 +370,7 @@ export const siteData: SiteData = {
     backToTopLabel: "Kembali ke atas",
   },
   metadata: {
-    title: "TKJ SMKN 2 Kolaka — Portal Jurusan Terpadu",
+    title: "TKJ SMKN 2 Kolaka",
     description:
       "Profil program keahlian dan ekosistem digital Jurusan Teknik Komputer dan Jaringan SMKN 2 Kolaka.",
   },
