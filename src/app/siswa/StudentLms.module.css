@@ -1,0 +1,401 @@
+.lms {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.lmsHeader,
+.lessonHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.eyebrow {
+  margin: 0;
+  color: #2c7873;
+  font-size: 0.7rem;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.heading,
+.lessonTitle {
+  margin: 0;
+  color: #021c1e;
+  font-size: 1.2rem;
+  line-height: 1.4;
+}
+
+.description {
+  margin: 0;
+  color: rgba(2, 28, 30, 0.68);
+  font-size: 0.84rem;
+  line-height: 1.6;
+}
+
+.courseGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 14px;
+}
+
+.courseCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border: 1px solid rgba(44, 120, 115, 0.16);
+  border-radius: 16px;
+  background: #ffffff;
+  padding: 20px;
+}
+
+.courseMeta {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.phaseBadge {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  border-radius: 999px;
+  background: rgba(111, 185, 143, 0.2);
+  color: #176044;
+  padding: 4px 10px;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.courseCode {
+  color: rgba(2, 28, 30, 0.62);
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.courseTitle {
+  margin: 14px 0 7px;
+  color: #021c1e;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.courseSummary {
+  margin: 0 0 16px;
+  color: rgba(2, 28, 30, 0.68);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.progressLabel {
+  margin: 0 0 7px;
+  color: rgba(2, 28, 30, 0.72);
+  font-size: 0.74rem;
+  font-weight: 750;
+}
+
+.progressTrack {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(44, 120, 115, 0.14);
+}
+
+.progressTrack span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #2c7873;
+  transition: width 180ms ease;
+}
+
+.primaryButton,
+.completeButton,
+.backButton {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  padding: 10px 15px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.primaryButton {
+  margin-top: 16px;
+  border: 1px solid #2c7873;
+  background: #2c7873;
+  color: #ffffff;
+}
+
+.primaryButton:hover:not(:disabled) {
+  border-color: #004445;
+  background: #004445;
+}
+
+.completeButton {
+  align-self: flex-start;
+  border: 1px solid rgba(44, 120, 115, 0.28);
+  background: #ffffff;
+  color: #176044;
+}
+
+.completeButton:hover:not(:disabled) {
+  background: rgba(111, 185, 143, 0.12);
+}
+
+.primaryButton:disabled,
+.completeButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.backButton {
+  align-self: flex-start;
+  border: 1px solid rgba(44, 120, 115, 0.2);
+  background: #ffffff;
+  color: #176044;
+}
+
+.backButton:hover {
+  border-color: #2c7873;
+  background: #f6f8f8;
+}
+
+.outcomes,
+.contentSection,
+.quiz {
+  border: 1px solid rgba(44, 120, 115, 0.14);
+  border-radius: 14px;
+  background: #ffffff;
+  padding: 18px;
+}
+
+.outcomes h4,
+.contentSection h4,
+.quiz legend {
+  margin: 0 0 10px;
+  color: #021c1e;
+  font-size: 0.9rem;
+  font-weight: 850;
+}
+
+.outcomes ul,
+.contentSection ul {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding-left: 20px;
+  color: rgba(2, 28, 30, 0.72);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.courseProgress {
+  max-width: 500px;
+}
+
+.lessonList {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lessonButton {
+  display: grid;
+  width: 100%;
+  min-height: 68px;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid rgba(44, 120, 115, 0.16);
+  border-radius: 13px;
+  background: #ffffff;
+  color: #021c1e;
+  padding: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lessonButton:hover {
+  border-color: #6fb98f;
+  background: #f6f8f8;
+}
+
+.lessonNumber {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(44, 120, 115, 0.12);
+  color: #176044;
+  font-weight: 850;
+}
+
+.lessonText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lessonText strong {
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.lessonText small {
+  color: rgba(2, 28, 30, 0.62);
+  font-size: 0.7rem;
+}
+
+.completeStatus,
+.pendingStatus {
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.completeStatus {
+  color: #176044;
+}
+
+.pendingStatus {
+  color: rgba(2, 28, 30, 0.6);
+}
+
+.lessonContent {
+  display: grid;
+  gap: 12px;
+}
+
+.contentSection p,
+.quiz fieldset > p {
+  margin: 0 0 10px;
+  color: rgba(2, 28, 30, 0.74);
+  font-size: 0.84rem;
+  line-height: 1.7;
+}
+
+.contentSection p:last-of-type {
+  margin-bottom: 0;
+}
+
+.contentSection ul {
+  margin-top: 10px;
+}
+
+.quiz {
+  display: grid;
+  gap: 12px;
+}
+
+.quiz fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.quiz legend {
+  padding: 0;
+}
+
+.options {
+  display: grid;
+  gap: 8px;
+}
+
+.option {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgba(44, 120, 115, 0.14);
+  border-radius: 10px;
+  background: #f6f8f8;
+  color: #021c1e;
+  padding: 9px 11px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.option input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  accent-color: #2c7873;
+}
+
+.quiz .primaryButton {
+  justify-self: start;
+  margin-top: 0;
+}
+
+.successNotice,
+.errorNotice,
+.localProgressNote {
+  margin: 0;
+  border-radius: 10px;
+  padding: 11px 13px;
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+.successNotice {
+  background: rgba(111, 185, 143, 0.16);
+  color: #176044;
+}
+
+.errorNotice {
+  background: rgba(214, 40, 40, 0.1);
+  color: #982323;
+}
+
+.localProgressNote {
+  border: 1px solid rgba(44, 120, 115, 0.12);
+  background: #f6f8f8;
+  color: rgba(2, 28, 30, 0.68);
+}
+
+.primaryButton:focus-visible,
+.completeButton:focus-visible,
+.backButton:focus-visible,
+.lessonButton:focus-visible,
+.option:focus-within {
+  outline: 3px solid rgba(44, 120, 115, 0.45);
+  outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  .courseCard,
+  .outcomes,
+  .contentSection,
+  .quiz {
+    padding: 15px;
+  }
+
+  .lessonButton {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+
+  .completeStatus,
+  .pendingStatus {
+    grid-column: 2;
+  }
+}

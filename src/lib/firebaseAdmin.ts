@@ -85,14 +85,22 @@ function normalizeRole(value: unknown) {
   }
 
   const role = value.trim().toLowerCase();
-  return ["siswa", "guru", "admin", "kepala program", "kepala sekolah"].includes(
-    role,
-  )
+  return [
+    "siswa",
+    "guru",
+    "admin",
+    "kepala program",
+    "kepala sekolah",
+    "kepala bengkel",
+  ].includes(role)
     ? role
     : null;
 }
 
-export async function requireAdminRequest(request: Request) {
+async function requireRoleRequest(
+  request: Request,
+  allowedRoles: readonly string[],
+) {
   const authorization = request.headers.get("authorization");
   const match = authorization?.match(/^Bearer\s+(.+)$/i);
   if (!match?.[1]) {
@@ -120,11 +128,28 @@ export async function requireAdminRequest(request: Request) {
       : normalizeRole(decodedToken.role);
   const role = firestoreRole ?? claimRole;
 
-  if (role !== "admin") {
-    throw new ApiError(403, "Hanya akun Admin yang dapat mengelola foto profil.");
+  if (!role || !allowedRoles.includes(role)) {
+    throw new ApiError(
+      403,
+      "Akun ini tidak memiliki izin untuk melakukan tindakan tersebut.",
+    );
   }
 
   return { uid: decodedToken.uid };
+}
+
+export async function requireAdminRequest(request: Request) {
+  return requireRoleRequest(request, ["admin", "kepala program"]);
+}
+
+export async function requireAdminWorkspaceRequest(request: Request) {
+  return requireRoleRequest(request, [
+    "admin",
+    "guru",
+    "kepala program",
+    "kepala sekolah",
+    "kepala bengkel",
+  ]);
 }
 
 export function apiErrorResponse(error: unknown) {

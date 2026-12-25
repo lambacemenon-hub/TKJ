@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#004445">
+    <meta name="description" content="Dasbor kursus Portal TKJ SMKN 2 Kolaka.">
+    <title>Dasbor Kursus — TKJ SMKN 2 Kolaka</title>
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./src/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#konten-utama">Lewati ke konten utama</a>
+    <header class="site-header">
+      <a class="brand" href="./dashboard.html" aria-label="Portal TKJ SMKN 2 Kolaka, beranda">
+        <img src="./assets/icon.svg" width="42" height="42" alt="">
+        <span><strong>TKJ</strong><small>SMKN 2 Kolaka</small></span>
+      </a>
+      <nav class="header-actions" aria-label="Navigasi utama">
+        <a class="help-link" href="#bantuan">Bantuan</a>
+        <a class="button button-secondary" href="./index.html">Keluar dari mockup</a>
+      </nav>
+    </header>
+
+    <main id="konten-utama" class="dashboard-layout">
+      <section class="dashboard-intro" aria-labelledby="dashboard-title">
+        <p class="eyebrow">Dasbor siswa · XI TKJ 1</p>
+        <h1 id="dashboard-title">Selamat belajar, Siswa TKJ</h1>
+        <p class="muted">Lanjutkan materi atau simpan aktivitas saat koneksi sedang terbatas.</p>
+        <div class="offline-banner" role="status">
+          <span class="connection-dot" aria-hidden="true"></span>
+          <span id="connection-status">Memeriksa koneksi…</span>
+          <span id="queue-status" aria-live="polite">Belum ada kiriman tertunda.</span>
+        </div>
+      </section>
+
+      <section aria-labelledby="courses-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Kurikulum Merdeka</p>
+            <h2 id="courses-title">Kursus saya</h2>
+          </div>
+          <span class="tag">Fase E &amp; F</span>
+        </div>
+        <div class="course-grid">
+          <article class="card course-card">
+            <span class="course-icon" aria-hidden="true">01</span>
+            <p class="eyebrow">Fondasi · Fase E</p>
+            <h3>Dasar Jaringan Komputer</h3>
+            <p>Perangkat, pengalamatan IPv4, kabel, dan keselamatan kerja.</p>
+            <div class="progress-label"><span>Progres</span><strong>4 dari 8 topik</strong></div>
+            <progress value="4" max="8" aria-label="Progres Dasar Jaringan Komputer: 4 dari 8 topik"></progress>
+            <a class="text-link" href="#simulasi">Buka materi <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="card course-card">
+            <span class="course-icon" aria-hidden="true">02</span>
+            <p class="eyebrow">Jaringan · Fase F</p>
+            <h3>VLAN dan Routing</h3>
+            <p>Segmentasi jaringan, routing, dan troubleshooting bertahap.</p>
+            <div class="progress-label"><span>Progres</span><strong>2 dari 6 topik</strong></div>
+            <progress value="2" max="6" aria-label="Progres VLAN dan Routing: 2 dari 6 topik"></progress>
+            <a class="text-link" href="#simulasi">Lanjutkan <span aria-hidden="true">→</span></a>
+          </article>
+          <article class="card course-card">
+            <span class="course-icon" aria-hidden="true">03</span>
+            <p class="eyebrow">Layanan · Fase F</p>
+            <h3>Linux Server</h3>
+            <p>Administrasi layanan, hak akses, pencatatan, dan keamanan dasar.</p>
+            <div class="progress-label"><span>Progres</span><strong>1 dari 7 topik</strong></div>
+            <progress value="1" max="7" aria-label="Progres Linux Server: 1 dari 7 topik"></progress>
+            <a class="text-link" href="#aktivitas">Lihat aktivitas <span aria-hidden="true">→</span></a>
+          </article>
+        </div>
+      </section>
+
+      <section id="simulasi" class="card activity-card" aria-labelledby="simulation-title">
+        <div>
+          <p class="eyebrow">Alternatif tanpa seret-lepas</p>
+          <h2 id="simulation-title">Simulasi koneksi VLAN</h2>
+          <p>Pilih kedua port dari daftar, lalu uji koneksi. Semua kontrol dapat dioperasikan dengan keyboard.</p>
+        </div>
+        <form id="connection-form" class="activity-form">
+          <div class="field-grid">
+            <div class="stack">
+              <label for="port-a">Port pertama</label>
+              <select id="port-a" name="portA">
+                <option value="pc-a">PC Praktik · eth1.10</option>
+                <option value="router-a">Router R1 · eth1.10</option>
+                <option value="router-b">Router R2 · eth2.20</option>
+              </select>
+            </div>
+            <div class="stack">
+              <label for="port-b">Port tujuan</label>
+              <select id="port-b" name="portB">
+                <option value="router-a">Router R1 · eth1.10</option>
+                <option value="pc-a">PC Praktik · eth1.10</option>
+                <option value="router-b">Router R2 · eth2.20</option>
+              </select>
+            </div>
+          </div>
+          <button class="button button-primary" type="submit">Uji kecocokan VLAN</button>
+          <p id="connection-result" class="status" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section id="aktivitas" class="card activity-card" aria-labelledby="offline-title">
+        <div>
+          <p class="eyebrow">Dapat disinkronkan saat online</p>
+          <h2 id="offline-title">Aktivitas offline</h2>
+          <p>Contoh ini menyimpan kiriman kuis atau logbook di perangkat sampai koneksi kembali.</p>
+          <p class="hint">Identitas siswa berasal dari sesi akun terverifikasi; formulir tidak meminta data yang sama berulang kali.</p>
+        </div>
+        <div class="activity-actions">
+          <button class="button button-secondary" id="save-quiz" type="button">Simpan kuis formatif</button>
+          <button class="button button-secondary" id="save-logbook" type="button">Simpan catatan logbook</button>
+          <button class="button button-secondary" id="retry-queue" type="button">Coba ulang kiriman gagal</button>
+          <button class="button button-primary" id="sync-now" type="button">Sinkronkan sekarang</button>
+        </div>
+        <p id="activity-message" class="status" role="status" aria-live="polite"></p>
+      </section>
+      <p id="bantuan" class="help-copy">Bantuan LMS tersedia melalui kanal resmi sekolah. Jangan membagikan kata sandi atau kode masuk.</p>
+    </main>
+    <footer class="site-footer">Portal TKJ SMKN 2 Kolaka · Mockup PWA</footer>
+  </body>
+</html>

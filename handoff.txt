@@ -1,0 +1,102 @@
+HANDOFF PROYEK PORTAL TKJ
+Tanggal pembaruan: 25 Desember 2026
+
+Ringkasan
+---------
+Portal sekolah TKJ berbasis Next.js dan Firebase. Fitur yang sudah ada meliputi
+autentikasi multi-role, halaman siswa, LMS, PKL, UKK, manajemen aset, pengguna,
+profil, dan integrasi Google Drive untuk foto publik. Periksa source sebelum
+menganggap semua fitur produksi siap; beberapa modul masih placeholder atau
+belum memiliki sinkronisasi backend.
+
+Role dan akses
+--------------
+- Admin: pengelolaan penuh halaman admin, termasuk pengguna.
+- Kepala Program: akses pengelolaan sama seperti Admin.
+- Guru dan Kepala Sekolah: halaman admin bersifat baca-saja. Editor LMS yang
+  diminta belum tersedia.
+- Kepala Bengkel: dapat mengelola aset; modul admin lainnya hanya dapat dibaca.
+- Siswa: kelas X dan XI hanya mendapat LMS. Siswa kelas XII mendapat LMS, PKL,
+  dan UKK.
+- Tab "Semua pengguna" tidak menampilkan siswa. Data siswa tersedia di tab
+  "Siswa"; pengelolaan akun non-siswa tersedia bagi Admin/Kepala Program.
+- Role dan otorisasi server harus diperiksa melalui helper di
+  `src/lib/userRoles.ts`, `src/lib/firebaseAdmin.ts`, dan `firestore.rules`.
+
+Autentikasi siswa dan PKL
+------------------------
+- Username/email siswa menggunakan format `<NIS atau NISN>@siswa.tkj`.
+- Password awal adalah NIS/NISN; minta siswa menggantinya sesuai kebijakan
+sekolah.
+- Sesudah login, siswa kelas XII dengan pengajuan PKL yang sudah disetujui
+diarahkan ke Absensi. Jika belum disetujui, arahkan ke Pengajuan Saya.
+- PKL hanya tersedia untuk kelas XII. Siswa kelas X/XI menggunakan LMS.
+- Pilihan login Admin harus menolak akun dengan role selain Admin dan memberi
+notifikasi yang jelas.
+
+LMS dan UKK
+-----------
+- Materi LMS siswa saat ini bersumber dari `src/lib/lms/courses.ts`.
+- Progres belajar disimpan di localStorage; belum tersinkron ke backend.
+- Editor LMS untuk Guru dan Kepala Sekolah belum tersedia; materi saat ini
+  dikelola melalui kode aplikasi.
+- Fitur UKK siswa belum diimplementasikan sepenuhnya; periksa route UKK sebelum
+menjanjikan alur tugas atau penilaian kepada pengguna.
+
+PKL dan aset
+------------
+- PKL memiliki pengajuan dan absensi dengan akses siswa sesuai status
+persetujuan.
+- Kepala Bengkel dapat mengubah data aset. Otorisasi juga diberlakukan pada
+Firestore/server, bukan hanya menyembunyikan tombol di UI.
+- Navigasi PKL, LMS, dan UKK di sidebar Admin harus mengarah ke halaman yang
+sesuai.
+
+Google Drive dan konfigurasi
+----------------------------
+- Foto publik dapat dilihat tanpa login; pengelolaan integrasi Drive tersedia
+untuk Admin/Kepala Program.
+- Token refresh disimpan terenkripsi pada `privateConfig/googleDrive`.
+- Rules Firestore menolak akses browser langsung ke konfigurasi privat.
+- Aturan Firestore terakhir telah di-deploy ke project
+`tkj-smkn-2-kolaka`. Untuk deploy berikutnya:
+
+  `firebase deploy --only firestore:rules --project tkj-smkn-2-kolaka`
+
+- Siapkan variabel Firebase client di `.env.local` dan
+`FIREBASE_SERVICE_ACCOUNT_BASE64` di environment server untuk API admin.
+- Jangan commit `.env*`, service-account JSON, OAuth credentials, token, atau
+data rahasia lainnya.
+
+Tampilan
+--------
+- Hero sambutan siswa diberi ruang bawah lebih besar di layar mobile agar teks
+tidak bertumpuk dengan dekorasi wave.
+- Jika tampilan kembali berubah, cek `src/app/siswa/StudentDashboard.tsx` dan
+`src/app/siswa/StudentDashboard.module.css` pada viewport mobile.
+- Periksa layout responsif pada halaman admin dan siswa sebelum rilis.
+
+Validasi
+--------
+Perintah pemeriksaan yang digunakan:
+
+  `npm run lint`
+  `npx tsc --noEmit`
+  `npm run build`
+  `git diff --check`
+
+Rules dapat diperiksa dengan Firebase Emulator sebelum deploy. Jalankan validasi
+lagi setelah perubahan baru; status lulus sebelumnya tidak menjamin perubahan
+terbaru bebas regresi.
+
+Status repository dan pekerjaan lanjutan
+----------------------------------------
+- Branch kerja: `master`, upstream: `origin/master`.
+- README dan catatan handoff ini diperbarui mengikuti implementasi saat ini.
+- Pastikan `git status --short` bersih dan branch tersinkron setelah perubahan
+dipublikasikan.
+- Folder `Prototipe` berisi prototipe terpisah; jangan menganggap komponennya
+sudah terintegrasi dengan portal.
+- Evaluasi sinkronisasi progres LMS ke server, penyelesaian alur UKK siswa,
+pengujian akses role, dan dokumentasi deployment aplikasi pada pekerjaan
+berikutnya.

@@ -17,28 +17,30 @@ import {
   LogOut,
   Menu,
   Search,
-  Settings,
   ShieldCheck,
   Users,
   X,
 } from "lucide-react";
 import { auth } from "@/lib/firebase";
-import { getAccountRole } from "@/lib/userRoles";
+import {
+  canAccessAdminWorkspace,
+  getAccountRole,
+} from "@/lib/userRoles";
 import { AdminAccountMenu } from "./AdminAccountMenu";
 import styles from "./AdminDashboard.module.css";
 
 const menuItems = [
   { label: "Dashboard", icon: LayoutDashboard, href: "/admin", active: true },
-  { label: "Pengguna", icon: Users, href: "/admin/users", adminOnly: true },
+  { label: "Pengguna", icon: Users, href: "/admin/users" },
   { label: "Input Profil", icon: FilePenLine, href: "/admin/profile" },
   {
     label: "Inventaris Aset",
     icon: Database,
     href: "/admin/inventory",
   },
-  { label: "LMS", icon: BookOpen },
-  { label: "PKL", icon: BriefcaseBusiness },
-  { label: "UKK", icon: Award },
+  { label: "LMS", icon: BookOpen, href: "/admin/lms" },
+  { label: "PKL", icon: BriefcaseBusiness, href: "/admin/pkl" },
+  { label: "UKK", icon: Award, href: "/admin/ukk" },
 ];
 
 const stats = [
@@ -83,16 +85,19 @@ const modules = [
     title: "Learning Management",
     description: "Materi, tugas, kuis, dan progres pembelajaran.",
     icon: BookOpen,
+    href: "/admin/lms",
   },
   {
     title: "Praktik Kerja Industri",
     description: "Pendaftaran, logbook, pembimbingan, dan penilaian.",
     icon: BriefcaseBusiness,
+    href: "/admin/pkl",
   },
   {
     title: "Uji Kompetensi",
     description: "Asesmen, bukti kompetensi, jadwal, dan hasil.",
     icon: Award,
+    href: "/admin/ukk",
   },
 ];
 
@@ -114,7 +119,7 @@ export function AdminDashboard() {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (user) {
         const role = await getAccountRole(user);
-        if (role === "Admin") {
+        if (canAccessAdminWorkspace(role)) {
           setIsAuthorized(true);
         } else {
           router.replace("/login");
@@ -168,36 +173,20 @@ export function AdminDashboard() {
 
         <nav className={styles.navigation} aria-label="Navigasi admin">
           <p className={styles.navigationLabel}>Menu Utama</p>
-          {menuItems.map(({ label, icon: Icon, active, href, adminOnly }) =>
-            adminOnly && !isAuthorized ? null : href ? (
-              <Link
-                key={label}
-                href={href}
-                className={`${styles.navigationItem} ${active ? styles.active : ""}`}
-              >
-                <Icon aria-hidden="true" size={19} />
-                <span>{label}</span>
-                {active ? <span className={styles.activeDot} /> : null}
-              </Link>
-            ) : (
-              <button
-                key={label}
-                type="button"
-                className={`${styles.navigationItem} ${active ? styles.active : ""}`}
-              >
-                <Icon aria-hidden="true" size={19} />
-                <span>{label}</span>
-                {active ? <span className={styles.activeDot} /> : null}
-              </button>
-            ),
-          )}
+          {menuItems.map(({ label, icon: Icon, active, href }) => (
+            <Link
+              key={label}
+              href={href}
+              className={`${styles.navigationItem} ${active ? styles.active : ""}`}
+            >
+              <Icon aria-hidden="true" size={19} />
+              <span>{label}</span>
+              {active ? <span className={styles.activeDot} /> : null}
+            </Link>
+          ))}
         </nav>
 
         <div className={styles.sidebarFooter}>
-          <button type="button" className={styles.navigationItem}>
-            <Settings aria-hidden="true" size={19} />
-            <span>Pengaturan</span>
-          </button>
           <button
             type="button"
             onClick={() => void handleLogout()}
@@ -305,28 +294,12 @@ export function AdminDashboard() {
                 </div>
               </div>
               <div className={styles.modulesGrid}>
-                {modules.map(({ title, description, icon: Icon, href }) =>
-                  href ? (
-                    <Link
-                      key={title}
-                      href={href}
-                      className={styles.moduleCard}
-                    >
-                      <span className={styles.moduleIcon}>
-                        <Icon aria-hidden="true" size={22} />
-                      </span>
-                      <span>
-                        <strong>{title}</strong>
-                        <small>{description}</small>
-                      </span>
-                      <ChevronRight aria-hidden="true" size={18} />
-                    </Link>
-                  ) : (
-                    <button
-                      key={title}
-                      type="button"
-                      className={styles.moduleCard}
-                    >
+                {modules.map(({ title, description, icon: Icon, href }) => (
+                  <Link
+                    key={title}
+                    href={href}
+                    className={styles.moduleCard}
+                  >
                     <span className={styles.moduleIcon}>
                       <Icon aria-hidden="true" size={22} />
                     </span>
@@ -335,9 +308,8 @@ export function AdminDashboard() {
                       <small>{description}</small>
                     </span>
                     <ChevronRight aria-hidden="true" size={18} />
-                    </button>
-                  ),
-                )}
+                  </Link>
+                ))}
               </div>
             </section>
 

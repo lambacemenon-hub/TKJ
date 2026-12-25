@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ChevronDown, LogOut } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ChevronDown, LogOut, Settings } from "lucide-react";
 import styles from "./AdminAccountMenu.module.css";
 
 type AdminAccountMenuProps = {
@@ -9,6 +11,7 @@ type AdminAccountMenuProps = {
 };
 
 export function AdminAccountMenu({ onLogout }: AdminAccountMenuProps) {
+  const router = useRouter();
   const menuRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
@@ -54,6 +57,20 @@ export function AdminAccountMenu({ onLogout }: AdminAccountMenuProps) {
         />
       </summary>
       <div className={styles.dropdown}>
+        <Link
+          href="/admin/settings"
+          className={styles.settingsLink}
+          onClick={(event) => {
+            event.preventDefault();
+            if (menuRef.current) {
+              menuRef.current.open = false;
+            }
+            router.push("/admin/settings");
+          }}
+        >
+          <Settings aria-hidden="true" size={17} />
+          <span>Pengaturan</span>
+        </Link>
         <button
           type="button"
           onClick={onLogout}

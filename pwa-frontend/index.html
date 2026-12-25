@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#004445">
+    <meta name="description" content="Masuk ke Portal TKJ SMKN 2 Kolaka.">
+    <title>Masuk — TKJ SMKN 2 Kolaka</title>
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./src/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#konten-utama">Lewati ke konten utama</a>
+    <header class="site-header">
+      <a class="brand" href="./index.html" aria-label="Portal TKJ SMKN 2 Kolaka, beranda">
+        <img src="./assets/icon.svg" width="42" height="42" alt="">
+        <span><strong>TKJ</strong><small>SMKN 2 Kolaka</small></span>
+      </a>
+      <a class="help-link" href="#bantuan">Bantuan</a>
+    </header>
+
+    <main id="konten-utama" class="login-layout">
+      <section class="welcome-panel" aria-labelledby="welcome-title">
+        <p class="eyebrow">Portal pembelajaran</p>
+        <h1 id="welcome-title">Belajar jaringan, server, dan keamanan dengan praktik.</h1>
+        <p>Ruang belajar TKJ untuk materi, tantangan laboratorium, dan catatan praktik.</p>
+        <ul class="feature-list">
+          <li>Materi Fase E dan F</li>
+          <li>Latihan jaringan yang aman dan terarah</li>
+          <li>Progres belajar yang dapat diakses kapan saja</li>
+        </ul>
+      </section>
+
+      <section class="card login-card" aria-labelledby="login-title">
+        <p class="eyebrow">Akun belajar.id</p>
+        <h2 id="login-title">Masuk ke portal</h2>
+        <p class="muted">Gunakan akun belajar.id pribadi. Jangan gunakan akun bersama.</p>
+        <form id="login-form" class="stack">
+          <label for="email">Email belajar.id</label>
+          <input id="email" name="email" type="email" autocomplete="username" inputmode="email" required>
+          <p class="hint">Kata sandi dimasukkan hanya pada halaman Google. Portal tidak meminta atau menyimpan kata sandi Google.</p>
+          <button class="button button-primary" type="submit">Lanjutkan dengan belajar.id</button>
+        </form>
+        <p id="login-message" class="status" role="status" aria-live="polite"></p>
+        <a class="button button-secondary demo-link" href="./dashboard.html">Lihat mockup dasbor</a>
+        <p id="bantuan" class="help-copy">Perlu bantuan? Hubungi pengelola LMS melalui kanal resmi sekolah.</p>
+      </section>
+    </main>
+    <footer class="site-footer">Portal TKJ SMKN 2 Kolaka · Mockup PWA</footer>
+  </body>
+</html>

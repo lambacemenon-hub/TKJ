@@ -31,12 +31,24 @@ import {
   Save,
   Trash2,
   UserPlus,
-  Settings,
   Users,
   X,
 } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
-import { getAccountRole } from "@/lib/userRoles";
+import {
+  deleteAdminDrivePhoto,
+  getDrivePhotoErrorMessage,
+  isDriveStatus,
+  requestDriveApi,
+  uploadAdminDrivePhoto,
+  type DriveStatus,
+} from "@/lib/adminDrive";
+import {
+  canAccessAdminWorkspace,
+  canManageAdminContent,
+  getAccountRole,
+  type UserRole,
+} from "@/lib/userRoles";
 import { AdminAccountMenu } from "../AdminAccountMenu";
 import { getProfilePhotoSrc, isProfilePageData } from "@/lib/profileContent";
 import { siteData } from "@/data/site";
@@ -50,99 +62,8 @@ import styles from "./ProfileManagement.module.css";
 
 type StatusKind = "success" | "error" | "info";
 
-type DriveStatus = {
-  connected: boolean;
-  accountEmail: string | null;
-};
-
-type DrivePhotoUpload = {
-  fileId: string;
-  src: string;
-};
-
 const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024;
 const allowedPhotoTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
-function isDriveStatus(value: unknown): value is DriveStatus {
-  return (
-    isRecord(value) &&
-    typeof value.connected === "boolean" &&
-    (typeof value.accountEmail === "string" || value.accountEmail === null)
-  );
-}
-
-function isDrivePhotoUpload(value: unknown): value is DrivePhotoUpload {
-  return (
-    isRecord(value) &&
-    typeof value.fileId === "string" &&
-    typeof value.src === "string"
-  );
-}
-
-async function requestDriveApi(path: string, init: RequestInit = {}) {
-  const user = auth.currentUser;
-  if (!user) {
-    throw new Error("Sesi admin berakhir. Silakan masuk kembali.");
-  }
-
-  const headers = new Headers(init.headers);
-  headers.set("Authorization", `Bearer ${await user.getIdToken()}`);
-  const response = await fetch(path, { ...init, headers });
-
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
-    throw new Error("Respons server Google Drive tidak valid.");
-  }
-
-  if (!response.ok) {
-    const message =
-      isRecord(payload) && typeof payload.error === "string"
-        ? payload.error
-        : "Permintaan Google Drive gagal.";
-    throw new Error(message);
-  }
-
-  return payload;
-}
-
-async function uploadAdminDrivePhoto(file: File) {
-  const formData = new FormData();
-  formData.set("photo", file);
-  const result = await requestDriveApi("/api/admin/drive/upload", {
-    method: "POST",
-    body: formData,
-  });
-
-  if (!isDrivePhotoUpload(result)) {
-    throw new Error("Server tidak mengembalikan informasi foto yang valid.");
-  }
-
-  return result;
-}
-
-async function deleteAdminDrivePhoto(fileId: string) {
-  const result = await requestDriveApi("/api/admin/drive/delete", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ fileId }),
-  });
-
-  if (!isRecord(result) || result.deleted !== true) {
-    throw new Error("Server tidak mengonfirmasi penghapusan foto.");
-  }
-}
-
-function getDrivePhotoErrorMessage(error: unknown) {
-  return error instanceof Error
-    ? error.message
-    : "Foto gagal diproses oleh server Google Drive.";
-}
 
 function toLines(items: string[]) {
   return items.join("\n");
@@ -159,40 +80,20 @@ export function ProfileManagement() {
   const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAuthorized, setIsAuthorized] = useState(false);
+  const [accountRole, setAccountRole] = useState<UserRole | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [form, setForm] = useState<ProfilePageData>(siteData.profilePage);
   const [status, setStatus] = useState("");
   const [statusKind, setStatusKind] = useState<StatusKind>("info");
   const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
-  const [isConnectingDrive, setIsConnectingDrive] = useState(false);
-  const [isDriveStatusLoading, setIsDriveStatusLoading] = useState(true);
-  const [driveSetupMessage, setDriveSetupMessage] = useState("");
   const [driveStatus, setDriveStatus] = useState<DriveStatus>({
     connected: false,
     accountEmail: null,
   });
   const managedDriveFileIds = useRef(new Set<string>());
   const isDriveConnected = driveStatus.connected;
-
-  const connectGoogleDrive = async () => {
-    setIsConnectingDrive(true);
-    setDriveSetupMessage("");
-    try {
-      const result = await requestDriveApi("/api/admin/drive/setup", {
-        method: "POST",
-      });
-      if (!isRecord(result) || typeof result.authorizationUrl !== "string") {
-        throw new Error("Server tidak memberikan alamat setup Google Drive.");
-      }
-
-      window.location.assign(result.authorizationUrl);
-    } catch (error) {
-      setDriveSetupMessage(getDrivePhotoErrorMessage(error));
-    } finally {
-      setIsConnectingDrive(false);
-    }
-  };
+  const canEditContent = canManageAdminContent(accountRole);
 
   const handleLogout = async () => {
     try {
@@ -428,7 +329,8 @@ export function ProfileManagement() {
       if (!active) {
         return;
       }
-      if (role === "Admin") {
+      if (canAccessAdminWorkspace(role)) {
+        setAccountRole(role);
         setIsAuthorized(true);
       } else {
         router.replace("/login");
@@ -448,13 +350,6 @@ export function ProfileManagement() {
 
     let active = true;
     const loadDriveStatus = async () => {
-      const url = new URL(window.location.href);
-      const setupResult = url.searchParams.get("driveSetup");
-      if (setupResult) {
-        url.searchParams.delete("driveSetup");
-        window.history.replaceState(window.history.state, "", url.toString());
-      }
-
       try {
         const result = await requestDriveApi("/api/admin/drive/status", {
           cache: "no-store",
@@ -464,30 +359,15 @@ export function ProfileManagement() {
         }
         if (active) {
           setDriveStatus(result);
-          setDriveSetupMessage("");
         }
       } catch (error) {
         if (active) {
           setDriveStatus({ connected: false, accountEmail: null });
-          setDriveSetupMessage(getDrivePhotoErrorMessage(error));
+          setStatusKind("error");
+          setStatus(
+            `Status Google Drive gagal dimuat: ${getDrivePhotoErrorMessage(error)}`,
+          );
         }
-      } finally {
-        if (active) {
-          setIsDriveStatusLoading(false);
-        }
-      }
-
-      if (active && setupResult === "connected") {
-        setStatusKind("success");
-        setStatus("Akun Google resmi sekolah berhasil dikunci untuk semua admin.");
-      } else if (active && setupResult === "already") {
-        setStatusKind("info");
-        setStatus("Google Drive sudah dikonfigurasi dan tidak diganti.");
-      } else if (active && setupResult === "error") {
-        setStatusKind("error");
-        setStatus(
-          "Setup awal Google Drive gagal. Periksa konfigurasi OAuth dan coba lagi.",
-        );
       }
     };
 
@@ -717,6 +597,11 @@ export function ProfileManagement() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!canEditContent) {
+      setStatusKind("error");
+      setStatus("Halaman profil hanya dapat diubah oleh Admin atau Kepala Program.");
+      return;
+    }
     setStatus("");
     setIsSaving(true);
 
@@ -832,10 +717,12 @@ export function ProfileManagement() {
             <LayoutDashboard aria-hidden="true" size={19} />
             <span>Dashboard</span>
           </Link>
-          <Link href="/admin/users" className={shell.navigationItem}>
-            <Users aria-hidden="true" size={19} />
-            <span>Pengguna</span>
-          </Link>
+          {canAccessAdminWorkspace(accountRole) ? (
+            <Link href="/admin/users" className={shell.navigationItem}>
+              <Users aria-hidden="true" size={19} />
+              <span>Pengguna</span>
+            </Link>
+          ) : null}
           <Link
             href="/admin/profile"
             className={`${shell.navigationItem} ${shell.active}`}
@@ -848,25 +735,21 @@ export function ProfileManagement() {
             <Database aria-hidden="true" size={19} />
             <span>Inventaris Aset</span>
           </Link>
-          <button type="button" className={shell.navigationItem}>
+          <Link href="/admin/lms" className={shell.navigationItem}>
             <BookOpen aria-hidden="true" size={19} />
             <span>LMS</span>
-          </button>
-          <button type="button" className={shell.navigationItem}>
+          </Link>
+          <Link href="/admin/pkl" className={shell.navigationItem}>
             <BriefcaseBusiness aria-hidden="true" size={19} />
             <span>PKL</span>
-          </button>
-          <button type="button" className={shell.navigationItem}>
+          </Link>
+          <Link href="/admin/ukk" className={shell.navigationItem}>
             <Award aria-hidden="true" size={19} />
             <span>UKK</span>
-          </button>
+          </Link>
         </nav>
 
         <div className={shell.sidebarFooter}>
-          <button type="button" className={shell.navigationItem}>
-            <Settings aria-hidden="true" size={19} />
-            <span>Pengaturan</span>
-          </button>
           <button
             type="button"
             onClick={() => void handleLogout()}
@@ -924,53 +807,21 @@ export function ProfileManagement() {
             </div>
           </section>
 
+          {!canEditContent ? (
+            <p className={styles.fieldHint} role="status">
+              Mode baca: hanya Admin dan Kepala Program yang dapat mengubah
+              konten halaman.
+            </p>
+          ) : null}
+
           {isLoading ? (
             <p className={styles.empty}>Memuat konten profil...</p>
           ) : (
             <form className={styles.form} onSubmit={handleSubmit}>
-              <section className={styles.panel}>
-                <div className={styles.panelHeading}>
-                  <h2>Penyimpanan Foto Google Drive</h2>
-                  <p>
-                    Akun Google resmi sekolah cukup dihubungkan satu kali saat
-                    setup. Sesudah terkunci, semua admin mengunggah tanpa
-                    memilih akun Google.
-                  </p>
-                </div>
-                {driveSetupMessage ? (
-                  <p className={styles.fieldHint} role="status">
-                    {driveSetupMessage}
-                  </p>
-                ) : null}
-                {isDriveStatusLoading ? (
-                  <p className={styles.fieldHint}>Memeriksa koneksi Google Drive...</p>
-                ) : isDriveConnected ? (
-                  <p className={styles.fieldHint} role="status">
-                    Terkunci pada akun sekolah{" "}
-                    <strong>{driveStatus.accountEmail}</strong>. Admin tidak
-                    perlu memilih akun lagi. Foto yang diunggah di sini dapat
-                    dilihat publik.
-                  </p>
-                ) : (
-                  <>
-                    <p className={styles.fieldHint}>
-                      Admin yang melakukan setup awal perlu memilih akun resmi
-                      sekolah satu kali.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => void connectGoogleDrive()}
-                      disabled={isConnectingDrive}
-                      className={styles.addButton}
-                    >
-                      {isConnectingDrive
-                        ? "Menyiapkan koneksi..."
-                        : "Kunci akun Google resmi sekolah"}
-                    </button>
-                  </>
-                )}
-              </section>
-
+              <fieldset
+                disabled={!canEditContent}
+                className={styles.readOnlyFieldset}
+              >
               <section className={styles.panel}>
                 <div className={styles.panelHeading}>
                   <h2>Header Profil</h2>
@@ -1511,38 +1362,41 @@ export function ProfileManagement() {
                 </div>
               </section>
 
-              <button
-                type="submit"
-                disabled={isSaving || isUploadingPhotos}
-                className={styles.submitButton}
-              >
-                <Save aria-hidden="true" size={18} />
-                {isUploadingPhotos
-                  ? "Mengunggah foto..."
-                  : isSaving
-                    ? "Menyimpan..."
-                    : "Simpan konten profil"}
-              </button>
-
-              {status ? (
-                <p
-                  aria-live="polite"
-                  className={`${styles.status} ${
-                    statusKind === "success"
-                      ? styles.statusSuccess
-                      : statusKind === "error"
-                        ? styles.statusError
-                        : styles.statusInfo
-                  }`}
+              <div className={styles.submitArea}>
+                <button
+                  type="submit"
+                  disabled={isSaving || isUploadingPhotos}
+                  className={styles.submitButton}
                 >
-                  {statusKind === "success" ? (
-                    <CheckCircle2 aria-hidden="true" size={18} />
-                  ) : statusKind === "error" ? (
-                    <AlertCircle aria-hidden="true" size={18} />
-                  ) : null}
-                  <span>{status}</span>
-                </p>
-              ) : null}
+                  <Save aria-hidden="true" size={18} />
+                  {isUploadingPhotos
+                    ? "Mengunggah foto..."
+                    : isSaving
+                      ? "Menyimpan..."
+                      : "Simpan konten profil"}
+                </button>
+
+                {status ? (
+                  <p
+                    aria-live="polite"
+                    className={`${styles.status} ${
+                      statusKind === "success"
+                        ? styles.statusSuccess
+                        : statusKind === "error"
+                          ? styles.statusError
+                          : styles.statusInfo
+                    }`}
+                  >
+                    {statusKind === "success" ? (
+                      <CheckCircle2 aria-hidden="true" size={18} />
+                    ) : statusKind === "error" ? (
+                      <AlertCircle aria-hidden="true" size={18} />
+                    ) : null}
+                    <span>{status}</span>
+                  </p>
+                ) : null}
+              </div>
+              </fieldset>
             </form>
           )}
         </div>

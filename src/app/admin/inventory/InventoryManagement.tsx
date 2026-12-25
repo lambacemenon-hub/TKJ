@@ -38,14 +38,18 @@ import {
   Pencil,
   Plus,
   Search,
-  Settings,
   ShieldAlert,
   Trash2,
   Users,
   X,
 } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
-import { getAccountRole, type UserRole } from "@/lib/userRoles";
+import {
+  canAccessAdminWorkspace,
+  canManageInventory,
+  getAccountRole,
+  type UserRole,
+} from "@/lib/userRoles";
 import { AdminAccountMenu } from "../AdminAccountMenu";
 import shell from "../AdminDashboard.module.css";
 import styles from "./InventoryManagement.module.css";
@@ -64,6 +68,7 @@ const inventoryRoles: UserRole[] = [
   "Guru",
   "Kepala Program",
   "Kepala Sekolah",
+  "Kepala Bengkel",
 ];
 
 type AssetCondition = (typeof assetConditions)[number];
@@ -199,6 +204,7 @@ export function InventoryManagement() {
   const [listError, setListError] = useState("");
   const [status, setStatus] = useState("");
   const [statusKind, setStatusKind] = useState<StatusKind>("info");
+  const canEditInventory = canManageInventory(accountRole);
 
   const handleLogout = async () => {
     try {
@@ -331,6 +337,13 @@ export function InventoryManagement() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!canEditInventory) {
+      setStatusKind("error");
+      setStatus(
+        "Inventaris hanya dapat diubah oleh Admin, Kepala Program, atau Kepala Bengkel.",
+      );
+      return;
+    }
     setStatus("");
 
     const code = form.code.trim().toUpperCase();
@@ -400,6 +413,7 @@ export function InventoryManagement() {
   };
 
   const handleEdit = (asset: AssetItem) => {
+    if (!canEditInventory) return;
     setEditingId(asset.id);
     setForm({
       code: asset.code,
@@ -418,6 +432,7 @@ export function InventoryManagement() {
   };
 
   const handleDelete = async (asset: AssetItem) => {
+    if (!canEditInventory) return;
     const confirmed = window.confirm(
       `Hapus aset ${asset.name} dari inventaris?`,
     );
@@ -504,18 +519,22 @@ export function InventoryManagement() {
 
         <nav className={shell.navigation} aria-label="Navigasi admin">
           <p className={shell.navigationLabel}>Menu Utama</p>
-          <Link href="/admin" className={shell.navigationItem}>
-            <LayoutDashboard aria-hidden="true" size={19} />
-            <span>Dashboard</span>
-          </Link>
-          <Link href="/admin/users" className={shell.navigationItem}>
-            <Users aria-hidden="true" size={19} />
-            <span>Pengguna</span>
-          </Link>
-          <Link href="/admin/profile" className={shell.navigationItem}>
-            <FilePenLine aria-hidden="true" size={19} />
-            <span>Input Profil</span>
-          </Link>
+          {canAccessAdminWorkspace(accountRole) ? (
+            <>
+              <Link href="/admin" className={shell.navigationItem}>
+                <LayoutDashboard aria-hidden="true" size={19} />
+                <span>Dashboard</span>
+              </Link>
+              <Link href="/admin/users" className={shell.navigationItem}>
+                <Users aria-hidden="true" size={19} />
+                <span>Pengguna</span>
+              </Link>
+              <Link href="/admin/profile" className={shell.navigationItem}>
+                <FilePenLine aria-hidden="true" size={19} />
+                <span>Input Profil</span>
+              </Link>
+            </>
+          ) : null}
           <Link
             href="/admin/inventory"
             className={`${shell.navigationItem} ${shell.active}`}
@@ -524,25 +543,27 @@ export function InventoryManagement() {
             <span>Inventaris Aset</span>
             <span className={shell.activeDot} />
           </Link>
-          <button type="button" className={shell.navigationItem}>
-            <BookOpen aria-hidden="true" size={19} />
-            <span>LMS</span>
-          </button>
-          <button type="button" className={shell.navigationItem}>
-            <BriefcaseBusiness aria-hidden="true" size={19} />
-            <span>PKL</span>
-          </button>
-          <button type="button" className={shell.navigationItem}>
-            <Award aria-hidden="true" size={19} />
-            <span>UKK</span>
-          </button>
+          {canAccessAdminWorkspace(accountRole) ? (
+            <>
+              <Link href="/admin/lms" className={shell.navigationItem}>
+                <BookOpen aria-hidden="true" size={19} />
+                <span>LMS</span>
+              </Link>
+              <Link href="/admin/ukk" className={shell.navigationItem}>
+                <Award aria-hidden="true" size={19} />
+                <span>UKK</span>
+              </Link>
+            </>
+          ) : null}
+          {accountRole && inventoryRoles.includes(accountRole) ? (
+            <Link href="/admin/pkl" className={shell.navigationItem}>
+              <BriefcaseBusiness aria-hidden="true" size={19} />
+              <span>PKL</span>
+            </Link>
+          ) : null}
         </nav>
 
         <div className={shell.sidebarFooter}>
-          <button type="button" className={shell.navigationItem}>
-            <Settings aria-hidden="true" size={19} />
-            <span>Pengaturan</span>
-          </button>
           <button
             type="button"
             onClick={() => void handleLogout()}
@@ -611,6 +632,13 @@ export function InventoryManagement() {
             </div>
           </section>
 
+          {!canEditInventory ? (
+            <p className={styles.fieldHint} role="status">
+              Mode baca: hanya Admin, Kepala Program, atau Kepala Bengkel yang
+              dapat mengubah inventaris.
+            </p>
+          ) : null}
+
           <div className={styles.statsGrid}>
             <article className={styles.statCard}>
               <p>Total aset</p>
@@ -630,7 +658,12 @@ export function InventoryManagement() {
             </article>
           </div>
 
-          <div className={styles.layout}>
+          <div
+            className={`${styles.layout} ${
+              canEditInventory ? "" : styles.readOnlyLayout
+            }`}
+          >
+            {canEditInventory ? (
             <section className={styles.panel}>
               <div className={styles.panelHeading}>
                 <div>
@@ -853,6 +886,7 @@ export function InventoryManagement() {
                 ) : null}
               </form>
             </section>
+            ) : null}
 
             <section className={styles.panel}>
               <div className={styles.panelHeading}>
@@ -883,7 +917,7 @@ export function InventoryManagement() {
                         <th>Lokasi</th>
                         <th>Kondisi</th>
                         <th>Status</th>
-                        <th>Aksi</th>
+                        {canEditInventory ? <th>Aksi</th> : null}
                       </tr>
                     </thead>
                     <tbody>
@@ -908,26 +942,28 @@ export function InventoryManagement() {
                               {asset.status}
                             </span>
                           </td>
-                          <td>
-                            <div className={styles.actionButtons}>
-                              <button
-                                type="button"
-                                onClick={() => handleEdit(asset)}
-                                aria-label={`Ubah ${asset.name}`}
-                                className={styles.editButton}
-                              >
-                                <Pencil aria-hidden="true" size={16} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void handleDelete(asset)}
-                                aria-label={`Hapus ${asset.name}`}
-                                className={styles.deleteButton}
-                              >
-                                <Trash2 aria-hidden="true" size={16} />
-                              </button>
-                            </div>
-                          </td>
+                          {canEditInventory ? (
+                            <td>
+                              <div className={styles.actionButtons}>
+                                <button
+                                  type="button"
+                                  onClick={() => handleEdit(asset)}
+                                  aria-label={`Ubah ${asset.name}`}
+                                  className={styles.editButton}
+                                >
+                                  <Pencil aria-hidden="true" size={16} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDelete(asset)}
+                                  aria-label={`Hapus ${asset.name}`}
+                                  className={styles.deleteButton}
+                                >
+                                  <Trash2 aria-hidden="true" size={16} />
+                                </button>
+                              </div>
+                            </td>
+                          ) : null}
                         </tr>
                       ))}
                     </tbody>

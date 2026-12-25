@@ -1,9 +1,12 @@
-import { apiErrorResponse, requireAdminRequest } from "@/lib/firebaseAdmin";
+import {
+  apiErrorResponse,
+  requireAdminWorkspaceRequest,
+} from "@/lib/firebaseAdmin";
 import { getDriveSetupStatus } from "@/lib/googleDriveServer";
 
 export async function GET(request: Request) {
   try {
-    await requireAdminRequest(request);
+    await requireAdminWorkspaceRequest(request);
     return Response.json(await getDriveSetupStatus(), {
       headers: { "Cache-Control": "no-store" },
     });

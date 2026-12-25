@@ -15,12 +15,12 @@ function readCookie(request: Request, name: string) {
   return cookie?.slice(name.length + 1) ?? null;
 }
 
-function redirectToProfile(status: "connected" | "already" | "error") {
+function redirectToSettings(status: "connected" | "already" | "error") {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   return new Response(null, {
     status: 303,
     headers: {
-      Location: `/admin/profile?driveSetup=${status}`,
+      Location: `/admin/settings?driveSetup=${status}`,
       "Cache-Control": "no-store",
       "Set-Cookie": `${STATE_COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax${secure}`,
     },
@@ -32,27 +32,27 @@ export async function GET(request: Request) {
   const state = url.searchParams.get("state");
   const savedState = readCookie(request, STATE_COOKIE);
   if (!state || !savedState || state !== savedState) {
-    return redirectToProfile("error");
+    return redirectToSettings("error");
   }
 
   if (url.searchParams.has("error")) {
-    return redirectToProfile("error");
+    return redirectToSettings("error");
   }
 
   const code = url.searchParams.get("code");
   if (!code) {
-    return redirectToProfile("error");
+    return redirectToSettings("error");
   }
 
   try {
     await completeDriveAuthorization(code);
-    return redirectToProfile("connected");
+    return redirectToSettings("connected");
   } catch (error) {
     if (error instanceof ApiError && error.status === 409) {
-      return redirectToProfile("already");
+      return redirectToSettings("already");
     }
 
     console.error("Google Drive initial authorization failed:", error);
-    return redirectToProfile("error");
+    return redirectToSettings("error");
   }
 }

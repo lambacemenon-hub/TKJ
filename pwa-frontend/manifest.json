@@ -1,0 +1,20 @@
+{
+  "id": "./index.html",
+  "name": "Portal TKJ SMKN 2 Kolaka",
+  "short_name": "TKJ Kolaka",
+  "description": "Pembelajaran TKJ, simulasi lab, dan logbook siswa.",
+  "lang": "id-ID",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f8f7",
+  "theme_color": "#004445",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

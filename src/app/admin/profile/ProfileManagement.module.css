@@ -3,6 +3,13 @@
   gap: 16px;
 }
 
+.readOnlyFieldset {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
 .fieldHint {
   color: rgba(2, 28, 30, 0.58);
   font-size: 0.72rem;
@@ -225,6 +232,13 @@
 .submitButton:disabled {
   cursor: wait;
   opacity: 0.65;
+}
+
+.submitArea {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
 }
 
 .status {

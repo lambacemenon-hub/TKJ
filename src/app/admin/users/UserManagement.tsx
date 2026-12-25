@@ -37,15 +37,18 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Pencil,
   Search,
-  Settings,
   Upload,
   UserPlus,
   Users,
+  Trash2,
   X,
 } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
 import {
+  canAccessAdminWorkspace,
+  canManageAdminContent,
   getAccountRole,
   normalizeUserRole,
   userRoles,
@@ -94,6 +97,53 @@ type SignUpResponse = {
     message?: string;
   };
 };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+async function requestUserApi(
+  uid: string,
+  method: "PATCH" | "DELETE",
+  payload?: { name: string; email: string; role: UserCreationRole },
+) {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error("Sesi admin berakhir. Silakan masuk kembali.");
+  }
+
+  const headers = new Headers({
+    Authorization: `Bearer ${await user.getIdToken()}`,
+  });
+  if (payload !== undefined) {
+    headers.set("Content-Type", "application/json");
+  }
+  const response = await fetch(`/api/admin/users/${encodeURIComponent(uid)}`, {
+    method,
+    headers,
+    ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
+  });
+
+  let result: unknown;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("Respons server pengguna tidak valid.");
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      isRecord(result) && typeof result.error === "string"
+        ? result.error
+        : "Permintaan pengguna gagal diproses.",
+    );
+  }
+
+  const successField = method === "PATCH" ? "updated" : "deleted";
+  if (!isRecord(result) || result[successField] !== true) {
+    throw new Error("Server tidak mengonfirmasi perubahan pengguna.");
+  }
+}
 
 function getSignUpError(message?: string) {
   if (message === "EMAIL_EXISTS") {
@@ -267,6 +317,7 @@ export function UserManagement() {
   const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAuthorized, setIsAuthorized] = useState(false);
+  const [accountRole, setAccountRole] = useState<UserRole | null>(null);
   const [role, setRole] = useState<UserCreationRole>("Guru");
   const [accountMode, setAccountMode] = useState<AccountMode>("user");
   const [isCreating, setIsCreating] = useState(false);
@@ -278,6 +329,12 @@ export function UserManagement() {
   const [status, setStatus] = useState("");
   const [statusKind, setStatusKind] = useState<StatusKind>("info");
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editRole, setEditRole] = useState<UserCreationRole>("Guru");
+  const [isSavingUser, setIsSavingUser] = useState(false);
+  const [deletingUserUid, setDeletingUserUid] = useState<string | null>(null);
   const [registeredView, setRegisteredView] =
     useState<RegisteredView>("users");
   const [studentSearch, setStudentSearch] = useState("");
@@ -292,6 +349,7 @@ export function UserManagement() {
   const importInputRef = useRef<HTMLInputElement>(null);
 
   const studentUsers = users.filter((user) => user.role === "Siswa");
+  const nonStudentUsers = users.filter((user) => user.role !== "Siswa");
   const normalizedSearch = studentSearch.trim().toLocaleLowerCase();
   const filteredStudents = studentUsers.filter((student) => {
     const matchesSearch =
@@ -313,6 +371,7 @@ export function UserManagement() {
   });
   const isCreatingAccount = isCreating || isImporting;
   const isFormBusy = isCreatingAccount || isDownloadingTemplate;
+  const canManageUsers = canManageAdminContent(accountRole);
 
   const handleLogout = async () => {
     try {
@@ -336,7 +395,8 @@ export function UserManagement() {
       if (!active) {
         return;
       }
-      if (accountRole === "Admin") {
+      if (canAccessAdminWorkspace(accountRole)) {
+        setAccountRole(accountRole);
         setIsAuthorized(true);
       } else {
         router.replace("/login");
@@ -396,6 +456,11 @@ export function UserManagement() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!canManageUsers) {
+      setStatusKind("error");
+    setStatus("Hanya Admin atau Kepala Program yang dapat menambahkan pengguna.");
+      return;
+    }
     setStatus("");
     setIsCreating(true);
 
@@ -407,7 +472,7 @@ export function UserManagement() {
     const gender = String(formData.get("gender") ?? "");
     const email =
       accountMode === "student"
-        ? `${studentId}@mail.com`
+        ? `${studentId}@siswa.tkj`
         : String(formData.get("email") ?? "").trim();
     const password =
       accountMode === "student"
@@ -470,7 +535,74 @@ export function UserManagement() {
     }
   };
 
+  const openEditUser = (user: UserProfile) => {
+    if (!canManageUsers) return;
+    setEditingUser(user);
+    setEditName(user.name);
+    setEditEmail(user.email);
+    setEditRole(user.role === "Siswa" ? "Guru" : user.role);
+  };
+
+  const handleEditUser = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canManageUsers || !editingUser) return;
+
+    setIsSavingUser(true);
+    setStatus("");
+    try {
+      await requestUserApi(editingUser.uid, "PATCH", {
+        name: editName.trim(),
+        email: editEmail.trim(),
+        role: editRole,
+      });
+      setEditingUser(null);
+      setStatusKind("success");
+      setStatus(`Data ${editName.trim()} berhasil diperbarui.`);
+      await loadUsers();
+    } catch (error) {
+      setStatusKind("error");
+      setStatus(
+        error instanceof Error
+          ? error.message
+          : "Data pengguna gagal diperbarui.",
+      );
+    } finally {
+      setIsSavingUser(false);
+    }
+  };
+
+  const handleDeleteUser = async (user: UserProfile) => {
+    if (!canManageUsers) return;
+    if (user.uid === auth.currentUser?.uid) {
+      setStatusKind("error");
+      setStatus("Akun yang sedang digunakan tidak dapat dihapus.");
+      return;
+    }
+    if (!window.confirm(`Hapus akun ${user.name} secara permanen?`)) return;
+
+    setDeletingUserUid(user.uid);
+    setStatus("");
+    try {
+      await requestUserApi(user.uid, "DELETE");
+      setStatusKind("success");
+      setStatus(`Akun ${user.name} berhasil dihapus.`);
+      await loadUsers();
+    } catch (error) {
+      setStatusKind("error");
+      setStatus(
+        error instanceof Error ? error.message : "Akun pengguna gagal dihapus.",
+      );
+    } finally {
+      setDeletingUserUid(null);
+    }
+  };
+
   const handleDownloadTemplate = async () => {
+    if (!canManageUsers) {
+      setStatusKind("error");
+      setStatus("Hanya Admin atau Kepala Program yang dapat mengelola akun pengguna.");
+      return;
+    }
     setIsDownloadingTemplate(true);
     setStatus("");
     try {
@@ -495,6 +627,12 @@ export function UserManagement() {
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file) {
+      return;
+    }
+    if (!canManageUsers) {
+      setStatusKind("error");
+      setStatus("Hanya Admin atau Kepala Program yang dapat mengimpor akun siswa.");
+      input.value = "";
       return;
     }
 
@@ -523,7 +661,7 @@ export function UserManagement() {
         try {
           await saveNewUserProfile({
             name: student.name,
-            email: `${student.studentId}@mail.com`,
+            email: `${student.studentId}@siswa.tkj`,
             password: student.studentId,
             role: "Siswa",
             student: {
@@ -671,25 +809,21 @@ export function UserManagement() {
             <Database aria-hidden="true" size={19} />
             <span>Inventaris Aset</span>
           </Link>
-          <button type="button" className={shell.navigationItem}>
+          <Link href="/admin/lms" className={shell.navigationItem}>
             <BookOpen aria-hidden="true" size={19} />
             <span>LMS</span>
-          </button>
-          <button type="button" className={shell.navigationItem}>
+          </Link>
+          <Link href="/admin/pkl" className={shell.navigationItem}>
             <BriefcaseBusiness aria-hidden="true" size={19} />
             <span>PKL</span>
-          </button>
-          <button type="button" className={shell.navigationItem}>
+          </Link>
+          <Link href="/admin/ukk" className={shell.navigationItem}>
             <Award aria-hidden="true" size={19} />
             <span>UKK</span>
-          </button>
+          </Link>
         </nav>
 
         <div className={shell.sidebarFooter}>
-          <button type="button" className={shell.navigationItem}>
-            <Settings aria-hidden="true" size={19} />
-            <span>Pengaturan</span>
-          </button>
           <button
             type="button"
             onClick={() => void handleLogout()}
@@ -751,11 +885,20 @@ export function UserManagement() {
           <section className={shell.sectionHeading}>
             <div>
               <p className={shell.sectionEyebrow}>Administrasi Akun</p>
-              <h2>Buat pengguna berdasarkan role</h2>
+              <h2>
+                {canManageUsers
+                  ? "Buat pengguna berdasarkan role"
+                  : "Daftar pengguna terdaftar"}
+              </h2>
             </div>
           </section>
 
-          <div className={styles.layout}>
+          <div
+            className={`${styles.layout} ${
+              canManageUsers ? "" : styles.readOnlyLayout
+            }`}
+          >
+            {canManageUsers ? (
             <section className={styles.panel}>
               <div className={styles.panelHeading}>
                 <div>
@@ -879,7 +1022,8 @@ export function UserManagement() {
                       />
                       <small className={styles.fieldHint}>
                         NIS/NISN minimal 6 angka dan digunakan sebagai password
-                        awal. Email akun dibuat dengan format NIS/NISN@mail.com.
+                          awal. Email akun dibuat dengan format
+                          NIS/NISN@siswa.tkj.
                       </small>
                     </div>
                     <div className={styles.field}>
@@ -1009,12 +1153,17 @@ export function UserManagement() {
                 ) : null}
               </form>
             </section>
+            ) : null}
 
             <section className={styles.panel}>
               <div className={styles.panelHeading}>
                 <div>
                   <h2>Pengguna Terdaftar</h2>
-                  <p>Data pengguna dan siswa yang tersimpan di Firestore.</p>
+                  <p>
+                    {registeredView === "users"
+                      ? "Daftar ini hanya menampilkan akun non-siswa."
+                      : "Data siswa tersimpan di Firestore."}
+                  </p>
                 </div>
               </div>
 
@@ -1198,8 +1347,10 @@ export function UserManagement() {
                     filter aktif.
                   </p>
                 </div>
-              ) : users.length === 0 ? (
-                <p className={styles.empty}>Belum ada pengguna terdaftar.</p>
+              ) : nonStudentUsers.length === 0 ? (
+                <p className={styles.empty}>
+                  Belum ada akun pengguna non-siswa.
+                </p>
               ) : (
                 <div className={styles.tableWrap}>
                   <table className={styles.table}>
@@ -1211,10 +1362,43 @@ export function UserManagement() {
                       </tr>
                     </thead>
                     <tbody>
-                      {users.map((user) => (
+                      {nonStudentUsers.map((user) => (
                         <tr key={user.uid}>
                           <td>
-                            <span className={styles.userName}>{user.name}</span>
+                            <div className={styles.userCell}>
+                              <span className={styles.userName}>{user.name}</span>
+                              {canManageUsers ? (
+                                <div className={styles.userActions}>
+                                  <button
+                                    type="button"
+                                    className={styles.userActionButton}
+                                    onClick={() => openEditUser(user)}
+                                    aria-label={`Edit ${user.name}`}
+                                  >
+                                    <Pencil aria-hidden="true" size={14} />
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={`${styles.userActionButton} ${styles.userDeleteButton}`}
+                                    onClick={() => void handleDeleteUser(user)}
+                                    disabled={
+                                      deletingUserUid !== null ||
+                                      user.uid === auth.currentUser?.uid
+                                    }
+                                    title={
+                                      user.uid === auth.currentUser?.uid
+                                        ? "Akun yang sedang digunakan tidak dapat dihapus."
+                                        : "Hapus akun"
+                                    }
+                                    aria-label={`Hapus ${user.name}`}
+                                  >
+                                    <Trash2 aria-hidden="true" size={14} />
+                                    Hapus
+                                  </button>
+                                </div>
+                              ) : null}
+                            </div>
                             <span className={styles.userEmail}>
                               {user.email || user.uid}
                             </span>
@@ -1239,6 +1423,108 @@ export function UserManagement() {
           </div>
         </div>
       </main>
+      {editingUser ? (
+        <div
+          className={styles.modalBackdrop}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !isSavingUser) {
+              setEditingUser(null);
+            }
+          }}
+        >
+          <section
+            className={styles.userEditModal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-user-title"
+          >
+            <div className={styles.modalHeading}>
+              <div>
+                <p className={shell.sectionEyebrow}>PENGATURAN AKUN</p>
+                <h2 id="edit-user-title">Edit pengguna</h2>
+              </div>
+              <button
+                type="button"
+                className={styles.modalCloseButton}
+                aria-label="Tutup formulir edit"
+                disabled={isSavingUser}
+                onClick={() => setEditingUser(null)}
+              >
+                <X aria-hidden="true" size={18} />
+              </button>
+            </div>
+            <form className={styles.userEditForm} onSubmit={handleEditUser}>
+              <label className={styles.field}>
+                <span>Nama lengkap</span>
+                <input
+                  className={styles.input}
+                  type="text"
+                  value={editName}
+                  onChange={(event) => setEditName(event.target.value)}
+                  maxLength={120}
+                  required
+                />
+              </label>
+              <label className={styles.field}>
+                <span>Email</span>
+                <input
+                  className={styles.input}
+                  type="email"
+                  value={editEmail}
+                  onChange={(event) => setEditEmail(event.target.value)}
+                  maxLength={254}
+                  required
+                />
+              </label>
+              <label className={styles.field}>
+                <span>Role pengguna</span>
+                <select
+                  className={styles.input}
+                  value={editRole}
+                  onChange={(event) =>
+                    setEditRole(event.target.value as UserCreationRole)
+                  }
+                  disabled={editingUser.uid === auth.currentUser?.uid}
+                >
+                  {userCreationRoles.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+                {editingUser.uid === auth.currentUser?.uid ? (
+                  <small className={styles.fieldHint}>
+                    Role akun yang sedang digunakan tidak dapat diubah.
+                  </small>
+                ) : null}
+              </label>
+              {status && statusKind === "error" ? (
+                <p className={`${styles.status} ${styles.statusError}`} role="alert">
+                  <AlertCircle aria-hidden="true" size={18} />
+                  <span>{status}</span>
+                </p>
+              ) : null}
+              <div className={styles.modalActions}>
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  disabled={isSavingUser}
+                  onClick={() => setEditingUser(null)}
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className={styles.submitButton}
+                  disabled={isSavingUser}
+                >
+                  {isSavingUser ? "Menyimpan..." : "Simpan perubahan"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      ) : null}
     </div>
   );
 }

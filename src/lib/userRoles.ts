@@ -9,9 +9,43 @@ export const userRoles = [
   "Admin",
   "Kepala Program",
   "Kepala Sekolah",
+  "Kepala Bengkel",
 ] as const;
 
 export type UserRole = (typeof userRoles)[number];
+
+export const adminWorkspaceRoles: readonly UserRole[] = [
+  "Admin",
+  "Guru",
+  "Kepala Program",
+  "Kepala Sekolah",
+  "Kepala Bengkel",
+];
+
+export const adminContentManagerRoles: readonly UserRole[] = [
+  "Admin",
+  "Kepala Program",
+];
+
+export function canAccessAdminWorkspace(role: UserRole | null): boolean {
+  return role !== null && adminWorkspaceRoles.includes(role);
+}
+
+export function canManageAdminContent(role: UserRole | null): boolean {
+  return role !== null && adminContentManagerRoles.includes(role);
+}
+
+export function canManageInventory(role: UserRole | null): boolean {
+  return canManageAdminContent(role) || role === "Kepala Bengkel";
+}
+
+export function canEditLms(role: UserRole | null): boolean {
+  return (
+    role === "Admin" ||
+    role === "Guru" ||
+    role === "Kepala Program"
+  );
+}
 
 export function normalizeUserRole(value: unknown): UserRole | null {
   if (typeof value !== "string") {

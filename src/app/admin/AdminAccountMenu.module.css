@@ -64,7 +64,7 @@
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
-  min-width: 168px;
+  min-width: 184px;
   border: 1px solid rgba(44, 120, 115, 0.14);
   border-radius: 12px;
   background: #ffffff;
@@ -72,6 +72,7 @@
   box-shadow: 0 14px 36px rgba(2, 28, 30, 0.16);
 }
 
+.settingsLink,
 .logoutButton {
   display: flex;
   width: 100%;
@@ -87,6 +88,25 @@
   font-size: 0.82rem;
   font-weight: 750;
   text-align: left;
+}
+
+.settingsLink {
+  color: #021c1e;
+  text-decoration: none;
+}
+
+.settingsLink:hover,
+.settingsLink:focus-visible {
+  background: rgba(44, 120, 115, 0.1);
+}
+
+.settingsLink:focus-visible {
+  outline: 2px solid rgba(44, 120, 115, 0.45);
+  outline-offset: 1px;
+}
+
+.logoutButton {
+  color: #982323;
 }
 
 .logoutButton:hover,

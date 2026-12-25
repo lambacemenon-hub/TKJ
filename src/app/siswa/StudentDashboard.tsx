@@ -24,7 +24,10 @@ import {
   X,
 } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
+import { isPklEligibleClass } from "@/lib/pkl";
 import { getAccountRole } from "@/lib/userRoles";
+import { StudentLms } from "./StudentLms";
+import { StudentPkl } from "./StudentPkl";
 import styles from "../admin/AdminDashboard.module.css";
 import dialogStyles from "./StudentDashboard.module.css";
 
@@ -91,6 +94,11 @@ export function StudentDashboard() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activeModule, setActiveModule] = useState<StudentModule>("LMS");
   const [currentEmail, setCurrentEmail] = useState("");
+  const [currentUserId, setCurrentUserId] = useState("");
+  const [currentName, setCurrentName] = useState("");
+  const [currentStudentId, setCurrentStudentId] = useState("");
+  const [currentClassName, setCurrentClassName] = useState("");
+  const [currentGender, setCurrentGender] = useState("");
   const [authorizationError, setAuthorizationError] = useState("");
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [accountStatus, setAccountStatus] = useState<AccountStatus | null>(null);
@@ -100,7 +108,11 @@ export function StudentDashboard() {
   const [welcomeError, setWelcomeError] = useState("");
   const [isSavingWelcome, setIsSavingWelcome] = useState(false);
 
-  const selectedModule = studentMenuItems.find(
+  const canAccessPkl = isPklEligibleClass(currentClassName);
+  const availableStudentMenuItems = canAccessPkl
+    ? studentMenuItems
+    : studentMenuItems.filter((item) => item.label === "LMS");
+  const selectedModule = availableStudentMenuItems.find(
     (item) => item.label === activeModule,
   );
   const isUpdatingAccount = isUpdatingEmail || isUpdatingPassword;
@@ -144,11 +156,32 @@ export function StudentDashboard() {
           return;
         }
 
+        const profileData = profile.data();
         setCurrentEmail(
-          typeof profile.data().email === "string"
-            ? profile.data().email
+          typeof profileData.email === "string"
+            ? profileData.email
             : user.email ?? "",
         );
+        setCurrentName(
+          typeof profileData.name === "string" ? profileData.name : "",
+        );
+        setCurrentStudentId(
+          typeof profileData.studentId === "string"
+            ? profileData.studentId
+            : "",
+        );
+        const profileClassName =
+          typeof profileData.className === "string"
+            ? profileData.className
+            : "";
+        setCurrentClassName(profileClassName);
+        setActiveModule(
+          isPklEligibleClass(profileClassName) ? "PKL" : "LMS",
+        );
+        setCurrentGender(
+          typeof profileData.gender === "string" ? profileData.gender : "",
+        );
+        setCurrentUserId(user.uid);
         setShowWelcomeModal(profile.data().welcomeModalSeen !== true);
         setIsAuthorized(true);
       } catch {
@@ -337,7 +370,7 @@ export function StudentDashboard() {
 
         <nav className={styles.navigation} aria-label="Menu siswa">
           <p className={styles.navigationLabel}>Menu Siswa</p>
-          {studentMenuItems.map(({ label, icon: Icon }) => (
+          {availableStudentMenuItems.map(({ label, icon: Icon }) => (
             <button
               key={label}
               type="button"
@@ -382,7 +415,9 @@ export function StudentDashboard() {
             </button>
             <div>
               <p className={styles.greeting}>Portal Siswa</p>
-              <h1 className={styles.pageTitle}>Layanan Siswa TKJ</h1>
+              <h1 className={styles.pageTitle}>
+                {selectedModule?.label ?? "Layanan Siswa TKJ"}
+              </h1>
             </div>
           </div>
           <div className={styles.topbarActions}>
@@ -411,25 +446,72 @@ export function StudentDashboard() {
         </header>
 
         <div className={styles.content}>
-          <section className={styles.heroCard}>
+          <section
+            className={`${styles.heroCard} ${dialogStyles.waveCard} ${dialogStyles.heroWaveCard}`}
+          >
             <div>
               <p className={styles.heroEyebrow}>Portal Siswa</p>
               <h2>Selamat datang di layanan siswa TKJ</h2>
               <p>
-                Pilih LMS, PKL, atau UKK melalui menu siswa untuk melanjutkan.
+                {canAccessPkl
+                  ? "Pilih LMS, PKL, atau UKK melalui menu siswa untuk melanjutkan."
+                  : "Akun kelas X dan XI hanya dapat mengakses LMS."}
               </p>
             </div>
+            <svg
+              className={dialogStyles.waveEdge}
+              viewBox="0 0 1440 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                fill="#f6f8f8"
+                d="M0 18 C160 18 300 78 520 78 C720 78 790 18 1010 18 C1190 18 1290 70 1440 70 V100 H0 Z"
+              />
+              <path
+                className={dialogStyles.waveContour}
+                d="M0 18 C160 18 300 78 520 78 C720 78 790 18 1010 18 C1190 18 1290 70 1440 70"
+              />
+            </svg>
           </section>
 
-          <section className={styles.panel} aria-live="polite">
-            <div className={styles.panelHeading}>
-              <div>
-                <p className={styles.sectionEyebrow}>Menu Siswa</p>
-                <h2>{selectedModule?.label}</h2>
-              </div>
-            </div>
-            <p>{selectedModule?.description}</p>
-            <p>Halaman modul ini belum tersedia.</p>
+          <section
+            className={`${styles.panel} ${dialogStyles.waveCard} ${
+              dialogStyles.moduleWaveCard
+            }`}
+            aria-live="polite"
+          >
+            {activeModule === "LMS" || !canAccessPkl ? (
+              <StudentLms
+                key={currentUserId}
+                studentId={currentUserId}
+              />
+            ) : activeModule === "PKL" ? (
+              <StudentPkl
+                key={currentUserId}
+                studentUid={currentUserId}
+                studentName={currentName}
+                studentId={currentStudentId}
+                className={currentClassName}
+                studentGender={currentGender}
+              />
+            ) : (
+              <>
+                <p>{selectedModule?.description}</p>
+                <p>Halaman modul ini belum tersedia.</p>
+              </>
+            )}
+            <svg
+              className={dialogStyles.waveEdge}
+              viewBox="0 0 1440 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                fill="#f6f8f8"
+                d="M0 18 C160 18 300 78 520 78 C720 78 790 18 1010 18 C1190 18 1290 70 1440 70 V100 H0 Z"
+              />
+            </svg>
           </section>
         </div>
       </main>

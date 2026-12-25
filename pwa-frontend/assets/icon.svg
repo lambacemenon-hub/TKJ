@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#004445"/>
+  <path d="M92 124h328v54H92zm0 105h222v54H92zm0 105h328v54H92z" fill="#fff"/>
+  <circle cx="365" cy="256" r="52" fill="#6fb98f"/>
+  <text x="256" y="458" fill="#fff" font-family="Arial,sans-serif" font-size="48" font-weight="700" text-anchor="middle">TKJ</text>
+</svg>

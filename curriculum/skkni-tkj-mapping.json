@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "locale": "id-ID",
+  "program": "Teknik Komputer dan Jaringan SMKN 2 Kolaka",
+  "revision": "draft-2026-01",
+  "verification": {
+    "status": "needs-official-review",
+    "note": "Kode unit mengikuti rentang yang diminta. Label cakupan dan pemetaan di berkas ini adalah rancangan pembelajaran lokal, bukan judul resmi unit SKKNI atau rubrik resmi UKK. Cocokkan seluruh kode, elemen, kriteria unjuk kerja, paket UKK 2026, dan skema sertifikasi dengan dokumen resmi sebelum asesmen.",
+    "sourcesToConfirm": [
+      "Kepmenaker No. 321 Tahun 2016 beserta lampiran unit kompetensinya",
+      "Dokumen resmi UKK TKJ tahun 2026 dan rubrik paket dari penyelenggara",
+      "Dokumen skema MikroTik MTCNA, Cisco CCNA, dan Linux System Administration yang berlaku"
+    ]
+  },
+  "skkniUnits": [
+    { "code": "J.611000.001.01", "localScope": "Mengidentifikasi kebutuhan teknis dan batas pekerjaan jaringan" },
+    { "code": "J.611000.002.01", "localScope": "Menginventarisasi perangkat, media, dan sumber daya jaringan" },
+    { "code": "J.611000.003.01", "localScope": "Membuat rancangan topologi dan dokumentasi jaringan" },
+    { "code": "J.611000.004.01", "localScope": "Merencanakan pengalamatan IPv4/IPv6 dan segmentasi" },
+    { "code": "J.611000.005.01", "localScope": "Memasang media kabel dan melakukan pengujian fisik" },
+    { "code": "J.611000.006.01", "localScope": "Mengonfigurasi antarmuka dan perangkat jaringan" },
+    { "code": "J.611000.007.01", "localScope": "Mengonfigurasi switching dan segmentasi VLAN" },
+    { "code": "J.611000.008.01", "localScope": "Mengonfigurasi routing statis dan gateway" },
+    { "code": "J.611000.009.01", "localScope": "Mengonfigurasi routing dinamis pada jaringan latihan" },
+    { "code": "J.611000.010.01", "localScope": "Mengonfigurasi layanan jaringan dasar" },
+    { "code": "J.611000.011.01", "localScope": "Mengonfigurasi layanan server Linux" },
+    { "code": "J.611000.012.01", "localScope": "Mengelola akun, izin akses, dan layanan sistem" },
+    { "code": "J.611000.013.01", "localScope": "Menerapkan pencadangan dan pemulihan konfigurasi" },
+    { "code": "J.611000.014.01", "localScope": "Melakukan pemantauan ketersediaan dan kinerja jaringan" },
+    { "code": "J.611000.015.01", "localScope": "Mendiagnosis dan menangani gangguan jaringan" },
+    { "code": "J.611000.016.01", "localScope": "Menerapkan pengamanan akses perangkat dan layanan" },
+    { "code": "J.611000.017.01", "localScope": "Menerapkan penyaringan lalu lintas dan firewall" },
+    { "code": "J.611000.018.01", "localScope": "Mengonfigurasi NAT pada lingkungan yang disetujui" },
+    { "code": "J.611000.019.01", "localScope": "Menggunakan otomasi sederhana dan version control untuk konfigurasi" },
+    { "code": "J.611000.020.01", "localScope": "Menguji konektivitas, layanan, dan kriteria penerimaan" },
+    { "code": "J.611000.021.01", "localScope": "Menyusun dokumentasi teknis dan laporan hasil kerja" },
+    { "code": "J.611000.022.01", "localScope": "Menerapkan keselamatan kerja, etika, dan prosedur operasional" }
+  ],
+  "learningModules": [
+    {
+      "id": "fase-e-dasar-tkj",
+      "phase": "E",
+      "grade": "X",
+      "title": "Fondasi digital, perangkat, dan keselamatan jaringan",
+      "competencies": ["Literasi digital", "K3", "perangkat komputer", "media jaringan", "pengalamatan dasar"],
+      "unitCodes": [
+        "J.611000.001.01",
+        "J.611000.002.01",
+        "J.611000.003.01",
+        "J.611000.004.01",
+        "J.611000.005.01",
+        "J.611000.022.01"
+      ],
+      "assessment": ["kuis formatif", "praktik pemasangan dan pengujian", "dokumentasi singkat"]
+    },
+    {
+      "id": "fase-f-jaringan",
+      "phase": "F",
+      "grade": "XI-XII",
+      "title": "Switching, VLAN, routing, dan troubleshooting",
+      "competencies": ["VLAN", "routing statis", "OSPF", "layanan jaringan", "diagnostik"],
+      "unitCodes": [
+        "J.611000.003.01",
+        "J.611000.004.01",
+        "J.611000.006.01",
+        "J.611000.007.01",
+        "J.611000.008.01",
+        "J.611000.009.01",
+        "J.611000.010.01",
+        "J.611000.015.01",
+        "J.611000.020.01",
+        "J.611000.021.01"
+      ],
+      "assessment": ["konfigurasi pada lab terisolasi", "uji konektivitas", "rubrik diagnostik"]
+    },
+    {
+      "id": "fase-f-server-security-monitoring",
+      "phase": "F",
+      "grade": "XI-XII",
+      "title": "Server Linux, keamanan, otomasi, dan monitoring",
+      "competencies": ["administrasi Linux", "backup", "hardening", "firewall", "monitoring"],
+      "unitCodes": [
+        "J.611000.011.01",
+        "J.611000.012.01",
+        "J.611000.013.01",
+        "J.611000.014.01",
+        "J.611000.016.01",
+        "J.611000.017.01",
+        "J.611000.018.01",
+        "J.611000.019.01",
+        "J.611000.021.01",
+        "J.611000.022.01"
+      ],
+      "assessment": ["praktik server", "ceklist keamanan", "pemantauan layanan", "catatan perubahan"]
+    },
+    {
+      "id": "fase-f-media-fiber",
+      "phase": "F",
+      "grade": "XI-XII",
+      "title": "Media transmisi dan pengenalan fiber optik",
+      "competencies": ["keselamatan kerja", "identifikasi komponen", "pengukuran", "pemeliharaan"],
+      "unitCodes": [
+        "J.611000.001.01",
+        "J.611000.002.01",
+        "J.611000.005.01",
+        "J.611000.015.01",
+        "J.611000.020.01",
+        "J.611000.021.01",
+        "J.611000.022.01"
+      ],
+      "assessment": ["identifikasi alat", "praktik sesuai SOP sekolah", "laporan hasil ukur"]
+    }
+  ],
+  "ukk2026Draft": [
+    {
+      "package": 1,
+      "title": "Server, keamanan, dan monitoring",
+      "verification": "draft-local; validasi dengan dokumen paket UKK resmi",
+      "criteria": [
+        { "id": "p1-server-services", "weightPercent": 30, "unitCodes": ["J.611000.010.01", "J.611000.011.01", "J.611000.012.01"] },
+        { "id": "p1-security-hardening", "weightPercent": 25, "unitCodes": ["J.611000.016.01", "J.611000.017.01", "J.611000.022.01"] },
+        { "id": "p1-monitoring", "weightPercent": 20, "unitCodes": ["J.611000.014.01", "J.611000.015.01"] },
+        { "id": "p1-network-services", "weightPercent": 15, "unitCodes": ["J.611000.006.01", "J.611000.008.01", "J.611000.018.01"] },
+        { "id": "p1-evidence-documentation", "weightPercent": 10, "unitCodes": ["J.611000.020.01", "J.611000.021.01"] }
+      ],
+      "releaseBadge": {
+        "id": "ukk-2026-paket-1",
+        "condition": "Nilai rubrik minimal 75, seluruh kontrol keselamatan lulus, dan bukti asesmen diverifikasi pendidik."
+      }
+    },
+    {
+      "package": 3,
+      "title": "Instalasi dan pengujian fiber optik",
+      "verification": "draft-local; validasi dengan dokumen paket UKK resmi",
+      "criteria": [
+        { "id": "p3-safety-and-tools", "weightPercent": 15, "unitCodes": ["J.611000.002.01", "J.611000.022.01"] },
+        { "id": "p3-installation", "weightPercent": 25, "unitCodes": ["J.611000.003.01", "J.611000.005.01"] },
+        { "id": "p3-measurement", "weightPercent": 30, "unitCodes": ["J.611000.014.01", "J.611000.020.01"] },
+        { "id": "p3-troubleshooting", "weightPercent": 20, "unitCodes": ["J.611000.015.01", "J.611000.020.01"] },
+        { "id": "p3-report", "weightPercent": 10, "unitCodes": ["J.611000.021.01"] }
+      ],
+      "releaseBadge": {
+        "id": "ukk-2026-paket-3",
+        "condition": "Nilai rubrik minimal 75, bukti pengukuran memenuhi kriteria paket resmi, dan pendidik memverifikasi SOP keselamatan."
+      }
+    }
+  ],
+  "industryPathways": [
+    {
+      "id": "mikrotik-mtcna",
+      "title": "Persiapan MikroTik MTCNA",
+      "note": "Materi latihan internal, bukan sertifikasi resmi atau jaminan kelulusan.",
+      "unitCodes": ["J.611000.004.01", "J.611000.006.01", "J.611000.007.01", "J.611000.008.01", "J.611000.018.01"]
+    },
+    {
+      "id": "cisco-ccna",
+      "title": "Persiapan Cisco CCNA",
+      "note": "Peta topik perlu diselaraskan dengan blueprint ujian Cisco yang berlaku.",
+      "unitCodes": ["J.611000.003.01", "J.611000.004.01", "J.611000.007.01", "J.611000.008.01", "J.611000.009.01", "J.611000.014.01", "J.611000.015.01"]
+    },
+    {
+      "id": "linux-sysadmin",
+      "title": "Jalur Linux System Administration",
+      "note": "Persiapan kompetensi dasar administrasi sistem; bukan sertifikasi industri.",
+      "unitCodes": ["J.611000.010.01", "J.611000.011.01", "J.611000.012.01", "J.611000.013.01", "J.611000.016.01", "J.611000.017.01", "J.611000.021.01"]
+    }
+  ],
+  "releasePolicy": {
+    "badgeRequiresTeacherVerification": true,
+    "publicLeaderboard": false,
+    "displayStudentPersonalData": false
+  }
+}

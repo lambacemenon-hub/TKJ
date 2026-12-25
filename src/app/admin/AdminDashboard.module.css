@@ -40,7 +40,10 @@
   height: 100vh;
   height: 100dvh;
   flex-direction: column;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-color: rgba(246, 248, 248, 0.35) transparent;
+  scrollbar-width: thin;
   background:
     linear-gradient(180deg, #021c1e 0%, #004445 68%, #2c7873 100%);
   color: #ffffff;
@@ -93,19 +96,12 @@
 
 .navigation {
   display: flex;
-  flex: 1;
+  flex: 0 0 auto;
   flex-direction: column;
-  min-height: 0;
+  min-height: auto;
   gap: 5px;
   margin-top: 34px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.navigation::-webkit-scrollbar {
-  display: none;
+  overflow: visible;
 }
 
 .navigationLabel {

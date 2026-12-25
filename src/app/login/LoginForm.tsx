@@ -6,6 +6,7 @@ import {
   browserLocalPersistence,
   browserSessionPersistence,
   setPersistence,
+  signOut,
   signInWithEmailAndPassword,
 } from "firebase/auth";
 import {
@@ -25,6 +26,7 @@ const roles = [
   "Admin",
   "Kepala Program",
   "Kepala Sekolah",
+  "Kepala Bengkel",
 ] as const;
 
 export function LoginForm() {
@@ -56,6 +58,22 @@ export function LoginForm() {
       );
       const accountRole = await getAccountRole(credential.user);
 
+      if (accountRole !== role) {
+        const mismatchMessage = accountRole
+          ? `Akun ini terdaftar sebagai ${accountRole}, bukan ${role}. Silakan pilih peran yang sesuai.`
+          : "Peran akun belum dikenali. Hubungi admin untuk memastikan peran akun.";
+        try {
+          await signOut(auth);
+        } catch {
+          setStatus(
+            `${mismatchMessage} Sesi gagal diakhiri. Muat ulang halaman sebelum mencoba lagi.`,
+          );
+          return;
+        }
+        setStatus(mismatchMessage);
+        return;
+      }
+
       if (accountRole === "Admin") {
         router.replace("/admin");
         return;
@@ -69,7 +87,8 @@ export function LoginForm() {
       if (
         accountRole === "Guru" ||
         accountRole === "Kepala Program" ||
-        accountRole === "Kepala Sekolah"
+        accountRole === "Kepala Sekolah" ||
+        accountRole === "Kepala Bengkel"
       ) {
         router.replace("/admin/inventory");
         return;

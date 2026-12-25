@@ -58,6 +58,14 @@ client
 
 promptLMS_Eng
 promptLMS_IDN
-handoff.txt
 /OauthClient
 prompt_handoff
+.local-secrets/
+.local-data/
+/Prototipe/.clippy/
+
+# Python test/build artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/

@@ -17,6 +17,44 @@ service cloud.firestore {
       ).data.role;
     }
 
+    function hasAdminWorkspaceAccess() {
+      return isAdminEmail()
+        || (
+          isSignedIn()
+          && accountRole() in [
+            "Admin",
+            "Guru",
+            "Kepala Program",
+            "Kepala Sekolah",
+            "Kepala Bengkel"
+          ]
+        );
+    }
+
+    function canManageAdminContent() {
+      return isAdminEmail()
+        || (
+          isSignedIn()
+          && accountRole() in ["Admin", "Kepala Program"]
+        );
+    }
+
+    function canManageInventory() {
+      return isAdminEmail()
+        || (
+          isSignedIn()
+          && accountRole() in [
+            "Admin",
+            "Kepala Program",
+            "Kepala Bengkel"
+          ]
+        );
+    }
+
+    function canManageUsers() {
+      return canManageAdminContent();
+    }
+
     function hasInventoryAccess() {
       return isAdminEmail()
         || (
@@ -25,17 +63,65 @@ service cloud.firestore {
             "Admin",
             "Guru",
             "Kepala Program",
-            "Kepala Sekolah"
+            "Kepala Sekolah",
+            "Kepala Bengkel"
           ]
         );
     }
 
     function canManageProfile() {
+      return canManageAdminContent();
+    }
+
+    function hasPklStaffAccess() {
       return isAdminEmail()
         || (
           isSignedIn()
-          && accountRole() == "Admin"
+          && accountRole() in [
+            "Admin",
+            "Guru",
+            "Kepala Program",
+            "Kepala Sekolah",
+            "Kepala Bengkel"
+          ]
         );
+    }
+
+    function hasPklManagementAccess() {
+      return canManageAdminContent();
+    }
+
+    function isPklOwner(uid) {
+      let profile = get(
+        /databases/$(database)/documents/users/$(uid)
+      );
+      return isSignedIn()
+        && request.auth.uid == uid
+        && profile.data.role == "Siswa"
+        && profile.data.className is string
+        && profile.data.className.matches("^XII( .*)?$");
+    }
+
+    function validPklScore(score) {
+      return score is number && score >= 0 && score <= 100;
+    }
+
+    function matchesPklStudentProfile(name, studentId, className) {
+      return isSignedIn()
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.role == "Siswa"
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.name == name
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.studentId == studentId
+        && className is string
+        && className.matches("^XII( .*)?$")
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.className == className;
     }
 
     function canStudentUpdateOwnProfile(uid) {
@@ -54,31 +140,41 @@ service cloud.firestore {
         );
     }
 
+    function canReadStudentProfileForPkl(uid) {
+      return hasPklStaffAccess()
+        && exists(
+          /databases/$(database)/documents/pklPenempatan/$(uid)
+        );
+    }
+
     match /users/{uid} {
-      allow read: if isSignedIn()
+      allow get: if isSignedIn()
         && (
           request.auth.uid == uid
-          || isAdminEmail()
-          || accountRole() == "Admin"
+          || hasAdminWorkspaceAccess()
+          || canReadStudentProfileForPkl(uid)
         );
+      allow list: if hasAdminWorkspaceAccess();
 
-      allow create: if canManageProfile()
+      allow create: if canManageUsers()
         && request.resource.data.uid == uid
         && request.resource.data.role in [
           "Siswa",
           "Guru",
           "Admin",
           "Kepala Program",
-          "Kepala Sekolah"
+          "Kepala Sekolah",
+          "Kepala Bengkel"
         ]
         && request.resource.data.email is string
         && request.resource.data.name is string;
-      allow update: if canManageProfile() || canStudentUpdateOwnProfile(uid);
-      allow delete: if canManageProfile();
+      allow update: if canManageUsers() || canStudentUpdateOwnProfile(uid);
+      allow delete: if canManageUsers();
     }
 
     match /assets/{assetId} {
-      allow read, write: if hasInventoryAccess();
+      allow read: if hasInventoryAccess();
+      allow write: if canManageInventory();
     }
 
     match /profilePage/{documentId} {
@@ -88,6 +184,204 @@ service cloud.firestore {
 
     match /privateConfig/{documentId} {
       allow read, write: if false;
+    }
+
+    match /pklMitra/{partnerId} {
+      allow read: if hasPklStaffAccess()
+        || (isSignedIn() && isPklOwner(request.auth.uid));
+      allow create, update, delete: if hasPklManagementAccess();
+    }
+
+    match /pklPengajuan/{applicationId} {
+      allow get, list: if hasPklStaffAccess()
+        || isPklOwner(resource.data.studentUid);
+      allow create: if isSignedIn()
+        && request.resource.data.studentUid == request.auth.uid
+        && matchesPklStudentProfile(
+          request.resource.data.studentName,
+          request.resource.data.studentId,
+          request.resource.data.className
+        )
+        && request.resource.data.studentName is string
+        && request.resource.data.studentId is string
+        && request.resource.data.className is string
+        && request.resource.data.gender is string
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.gender == request.resource.data.gender
+        && request.resource.data.partnerId is string
+        && request.resource.data.partnerName is string
+        && exists(
+          /databases/$(database)/documents/pklMitra/$(request.resource.data.partnerId)
+        )
+        && get(
+          /databases/$(database)/documents/pklMitra/$(request.resource.data.partnerId)
+        ).data.status == "Aktif"
+        && request.resource.data.status == "Menunggu"
+        && request.resource.data.createdAt == request.time;
+      allow update: if (
+          hasPklManagementAccess()
+          && resource.data.status == "Menunggu"
+          && request.resource.data.status in ["Disetujui", "Ditolak"]
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(["status", "reviewedAt", "reviewedBy"])
+          && request.resource.data.reviewedAt == request.time
+          && request.resource.data.reviewedBy is string
+        )
+        || (
+          isPklOwner(resource.data.studentUid)
+          && resource.data.status == "Menunggu"
+          && request.resource.data.status == "Dibatalkan"
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(["status"])
+        );
+      allow delete: if false;
+    }
+
+    match /pklPenempatan/{studentUid} {
+      allow get, list: if hasPklStaffAccess()
+        || isPklOwner(studentUid);
+      allow create, update, delete: if hasPklManagementAccess();
+    }
+
+    match /pklJurnal/{journalId} {
+      allow get, list: if hasPklStaffAccess()
+        || isPklOwner(resource.data.studentUid);
+      allow create: if isSignedIn()
+        && request.resource.data.studentUid == request.auth.uid
+        && matchesPklStudentProfile(
+          request.resource.data.studentName,
+          get(
+            /databases/$(database)/documents/users/$(request.auth.uid)
+          ).data.studentId,
+          request.resource.data.className
+        )
+        && request.resource.data.applicationId is string
+        && exists(
+          /databases/$(database)/documents/pklPengajuan/$(request.resource.data.applicationId)
+        )
+        && get(
+          /databases/$(database)/documents/pklPengajuan/$(request.resource.data.applicationId)
+        ).data.studentUid == request.auth.uid
+        && get(
+          /databases/$(database)/documents/pklPengajuan/$(request.resource.data.applicationId)
+        ).data.status == "Disetujui"
+        && request.resource.data.studentName is string
+        && request.resource.data.className is string
+        && request.resource.data.date is string
+        && request.resource.data.activity is string
+        && request.resource.data.activity.size() > 0
+        && request.resource.data.activity.size() <= 2000
+        && request.resource.data.obstacles is string
+        && request.resource.data.obstacles.size() <= 1000
+        && request.resource.data.photoCaption is string
+        && request.resource.data.photoCaption.size() <= 160
+        && request.resource.data.status == "Menunggu Verifikasi"
+        && request.resource.data.createdAt == request.time;
+      allow update: if (
+          hasPklManagementAccess()
+          && resource.data.status == "Menunggu Verifikasi"
+          && request.resource.data.status in [
+            "Terverifikasi",
+            "Perlu Perbaikan"
+          ]
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(["status", "reviewedAt", "reviewedBy"])
+          && request.resource.data.reviewedAt == request.time
+          && request.resource.data.reviewedBy is string
+        )
+        || (
+          isPklOwner(resource.data.studentUid)
+          && resource.data.status in [
+            "Menunggu Verifikasi",
+            "Perlu Perbaikan"
+          ]
+          && request.resource.data.status == "Menunggu Verifikasi"
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              "activity",
+              "obstacles",
+              "photoCaption",
+              "status"
+            ])
+          && request.resource.data.activity is string
+          && request.resource.data.activity.size() > 0
+          && request.resource.data.activity.size() <= 2000
+          && request.resource.data.obstacles is string
+          && request.resource.data.obstacles.size() <= 1000
+          && request.resource.data.photoCaption is string
+          && request.resource.data.photoCaption.size() <= 160
+        );
+      allow delete: if false;
+    }
+
+    match /pklAbsensi/{attendanceId} {
+      allow get, list: if hasPklStaffAccess()
+        || isPklOwner(resource.data.studentUid);
+      allow create: if isSignedIn()
+        && request.resource.data.studentUid == request.auth.uid
+        && matchesPklStudentProfile(
+          request.resource.data.studentName,
+          get(
+            /databases/$(database)/documents/users/$(request.auth.uid)
+          ).data.studentId,
+          get(
+            /databases/$(database)/documents/users/$(request.auth.uid)
+          ).data.className
+        )
+        && request.resource.data.applicationId is string
+        && exists(
+          /databases/$(database)/documents/pklPengajuan/$(request.resource.data.applicationId)
+        )
+        && get(
+          /databases/$(database)/documents/pklPengajuan/$(request.resource.data.applicationId)
+        ).data.studentUid == request.auth.uid
+        && get(
+          /databases/$(database)/documents/pklPengajuan/$(request.resource.data.applicationId)
+        ).data.status == "Disetujui"
+        && request.resource.data.studentName is string
+        && request.resource.data.date is string
+        && attendanceId == request.auth.uid + "_" + request.resource.data.date
+        && request.resource.data.checkinAt == request.time
+        && request.resource.data.checkoutAt == null;
+      allow update: if isPklOwner(resource.data.studentUid)
+        && resource.data.checkoutAt == null
+        && request.resource.data.checkoutAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(["checkoutAt"]);
+      allow delete: if false;
+    }
+
+    match /pklNilaiIndustri/{studentUid} {
+      allow get, list: if hasPklStaffAccess()
+        || isPklOwner(resource.data.studentUid);
+      allow create, update: if hasPklManagementAccess()
+        && request.resource.data.studentUid == studentUid
+        && request.resource.data.studentName is string
+        && request.resource.data.className is string
+        && request.resource.data.partnerName is string
+        && request.resource.data.assessorName is string
+        && validPklScore(request.resource.data.technicalSkill)
+        && validPklScore(request.resource.data.disciplineResponsibility)
+        && validPklScore(request.resource.data.teamworkCommunication)
+        && validPklScore(request.resource.data.workQuality)
+        && validPklScore(request.resource.data.safetyAndAttitude);
+      allow delete: if hasPklManagementAccess();
+    }
+
+    match /pklNilaiSekolah/{studentUid} {
+      allow get, list: if hasPklStaffAccess()
+        || isPklOwner(resource.data.studentUid);
+      allow create, update: if hasPklManagementAccess()
+        && request.resource.data.studentUid == studentUid
+        && request.resource.data.studentName is string
+        && request.resource.data.className is string
+        && request.resource.data.assessorName is string
+        && validPklScore(request.resource.data.attendanceAndJournal)
+        && validPklScore(request.resource.data.reportCompleteness)
+        && validPklScore(request.resource.data.attitudeAndEthics)
+        && validPklScore(request.resource.data.guidanceAndPresentation);
+      allow delete: if hasPklManagementAccess();
     }
   }
 }
